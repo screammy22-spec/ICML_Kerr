@@ -1,0 +1,614 @@
+{
+  "schema_version": "1.0",
+  "release": "v1.0.0-draft",
+  "audited_source_commit": "6ac38c93dcacea71d389b562dcfac84317c92d56",
+  "report_source": "report/src/sections/results.tex",
+  "metrics": [
+    {
+      "id": "reproduction.zerilli.qnm.frequency_m2_pct",
+      "source_file": "outputs/qnm/zerilli_l2_paper/pinn_method2.json",
+      "source_key": "omega_pct_err",
+      "expected": 1.0454414191411794,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "reproduction.zerilli.qnm.damping_m2_pct",
+      "source_file": "outputs/qnm/zerilli_l2_paper/pinn_method2.json",
+      "source_key": "tau_pct_err",
+      "expected": 1.2681030836018554,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "reproduction.regge_wheeler.field.rmsd",
+      "source_file": "outputs/pinn/regge_wheeler_l2_paper/metrics.json",
+      "source_key": "RMSD",
+      "expected": 0.0037717268847468283,
+      "absolute_tolerance": 1e-15
+    },
+    {
+      "id": "reproduction.regge_wheeler.field.relative_l2_fraction",
+      "source_file": "outputs/pinn/regge_wheeler_l2_paper/metrics.json",
+      "source_key": "RL2",
+      "expected": 0.02670867945364385,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "reproduction.regge_wheeler.qnm.frequency_m1_pct",
+      "source_file": "outputs/qnm/regge_wheeler_l2_paper/pinn_method1.json",
+      "source_key": "omega_pct_err",
+      "expected": 0.561503899294528,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "reproduction.regge_wheeler.qnm.damping_m2_pct",
+      "source_file": "outputs/qnm/regge_wheeler_l2_paper/pinn_method2.json",
+      "source_key": "tau_pct_err",
+      "expected": 1.560341925670501,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "enhanced_pinn.field.rmsd",
+      "source_file": "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
+      "source_key": "RMSD",
+      "expected": 0.0008167511024456839,
+      "absolute_tolerance": 1e-15
+    },
+    {
+      "id": "enhanced_pinn.field.relative_l2_fraction",
+      "source_file": "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
+      "source_key": "RL2",
+      "expected": 0.005792748505509903,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "enhanced_pinn.qnm.frequency_m4_pct",
+      "source_file": "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method4_two_mode.json",
+      "source_key": "omega_pct_err",
+      "expected": 0.02856302176368963,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "enhanced_pinn.qnm.damping_m2_pct",
+      "source_file": "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method2.json",
+      "source_key": "tau_pct_err",
+      "expected": 1.9911044479491709,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "schwarzschild_hfno.canonical.field.rmsd",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+      "source_key": "field.rmsd_hybrid",
+      "expected": 0.0016983399792619086,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "schwarzschild_hfno.canonical.field.relative_l2_fraction",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+      "source_key": "field.rl2_hybrid",
+      "expected": 0.012419545150127404,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "schwarzschild_hfno.canonical.qnm.frequency_m5_pct",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+      "source_key": "xq10.hybrid.M5.omega_pct_err",
+      "expected": 0.04698603996931102,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "schwarzschild_hfno.canonical.qnm.damping_m4_pct",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+      "source_key": "xq10.hybrid.M4.tau_pct_err",
+      "expected": 1.3096912442690418,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "schwarzschild_hfno.population.field.mse",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
+      "source_key": "field.mse_hybrid",
+      "expected": 0.000007540388935864746,
+      "absolute_tolerance": 1e-16
+    },
+    {
+      "id": "schwarzschild_hfno.population.field.relative_l2_fraction",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
+      "source_key": "field.rl2_hybrid",
+      "expected": 0.018527796258721974,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "schwarzschild_hfno.population.qnm.frequency_m4_pct",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json",
+      "source_key": "medians.hyb_M4_omega_pct_err",
+      "expected": 0.15170832239338675,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "schwarzschild_hfno.population.qnm.damping_m4_pct",
+      "source_file": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json",
+      "source_key": "medians.hyb_M4_tau_pct_err",
+      "expected": 0.5283730205646947,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "kerr_hfno.population.field.relative_l2_median_fraction",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "field_rl2.hybrid.median",
+      "expected": 0.007770239841192961,
+      "absolute_tolerance": 1e-14
+    },
+    {
+      "id": "kerr_hfno.report_selector.frequency_median_pct",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "qnm_Mw_err_pct_best.hybrid.median",
+      "expected": 0.33198118601188925,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "kerr_hfno.report_selector.damping_median_pct",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "qnm_tau_err_pct_best.hybrid.median",
+      "expected": 1.520401625679467,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "kerr_hfno.consensus_gate.frequency_median_pct",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "qnm_Mw_err_pct.hybrid.median",
+      "expected": 1.222293885668292,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "kerr_hfno.consensus_gate.damping_median_pct",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "qnm_tau_err_pct.hybrid.median",
+      "expected": 6.445847767191697,
+      "absolute_tolerance": 1e-12
+    },
+    {
+      "id": "kerr_hfno.high_spin.report_selector.frequency_median_pct",
+      "source_file": "kerr/outputs/_run2_download/report.json",
+      "source_key": "by_spin.3.qnm_Mw_err_hybrid_best",
+      "expected": 0.3831109583832071,
+      "absolute_tolerance": 1e-12
+    }
+  ],
+  "conventions": {
+    "schwarzschild_qnm_reference": {
+      "M_omega_real": 0.3737,
+      "tau_over_M": 11.241
+    },
+    "field_relative_l2_storage": "Tracked field relative-L2 values are fractions; report displays are percentages.",
+    "qnm_error_storage": "QNM errors are percentages in both tracked artifacts and report displays.",
+    "missing_exact_value": "A null tracked_exact means that only the rounded report value survives in the audited tree.",
+    "selector_warning": "Schwarzschild headline values and Kerr historical report values are retrospective per-quantity lower envelopes, not a fixed deployable estimator."
+  },
+  "experiments": {
+    "reproduction_zerilli_l2": {
+      "configuration": "configs/zerilli_l2_paper.yaml",
+      "population": "canonical",
+      "field": {
+        "rmsd": {
+          "tracked_exact": null,
+          "tracked_source": null,
+          "report_numeric": 0.00368,
+          "report_display": "3.68e-3",
+          "provenance_class": "report_rounded_only"
+        },
+        "relative_l2": {
+          "tracked_exact_fraction": null,
+          "tracked_source": null,
+          "report_numeric_percent": 2.61,
+          "report_display": "2.61%",
+          "provenance_class": "report_rounded_only"
+        }
+      },
+      "qnm": {
+        "source_directory": "outputs/qnm/zerilli_l2_paper",
+        "selection": "retrospective closest to Leaver among M1 and M2, independently for frequency and damping time",
+        "headline": {
+          "frequency": {
+            "method": "M2",
+            "tracked_exact_percent": 1.0454414191411794,
+            "report_numeric_percent": 1.04,
+            "report_display": "1.04% (M2)",
+            "rounding_note": "The tracked exact value rounds conventionally to 1.05% at two decimal places; 1.04% is the literal current report display and should be reconciled before final submission."
+          },
+          "damping_time": {
+            "method": "M2",
+            "tracked_exact_percent": 1.2681030836018554,
+            "report_numeric_percent": 1.27,
+            "report_display": "1.27% (M2)"
+          }
+        },
+        "per_estimator": {
+          "pinn": {
+            "M1": {
+              "frequency_error_exact_percent": 1.5703516895419278,
+              "damping_error_exact_percent": 7.642326185437219,
+              "report_display": ["1.57%", "7.64%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 1.0454414191411794,
+              "damping_error_exact_percent": 1.2681030836018554,
+              "report_display": ["1.04%", "1.27%"]
+            }
+          },
+          "fd": {
+            "M1": {
+              "frequency_error_exact_percent": 0.5574026321547845,
+              "damping_error_exact_percent": 2.778720496096923,
+              "report_display": ["0.56%", "2.78%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 1.6305674710146127,
+              "damping_error_exact_percent": 1.9966416236970703,
+              "report_display": ["1.63%", "2.00%"]
+            }
+          }
+        }
+      }
+    },
+    "reproduction_regge_wheeler_l2": {
+      "configuration": "configs/regge_wheeler_l2_paper.yaml",
+      "population": "canonical",
+      "field": {
+        "source": "outputs/pinn/regge_wheeler_l2_paper/metrics.json",
+        "rmsd": {
+          "tracked_exact": 0.0037717268847468283,
+          "report_numeric": 0.00377,
+          "report_display": "3.77e-3"
+        },
+        "mad": {
+          "tracked_exact": 0.0025277435553099133,
+          "report_numeric": null,
+          "report_display": null
+        },
+        "relative_l2": {
+          "tracked_exact_fraction": 0.02670867945364385,
+          "report_numeric_percent": 2.67,
+          "report_display": "2.67%"
+        }
+      },
+      "qnm": {
+        "source_directory": "outputs/qnm/regge_wheeler_l2_paper",
+        "selection": "retrospective closest to Leaver among M1 and M2, independently for frequency and damping time",
+        "headline": {
+          "frequency": {
+            "method": "M1",
+            "tracked_exact_percent": 0.561503899294528,
+            "report_numeric_percent": 0.56,
+            "report_display": "0.56% (M1)"
+          },
+          "damping_time": {
+            "method": "M2",
+            "tracked_exact_percent": 1.560341925670501,
+            "report_numeric_percent": 1.56,
+            "report_display": "1.56% (M2)"
+          }
+        },
+        "per_estimator": {
+          "pinn": {
+            "M1": {
+              "frequency_error_exact_percent": 0.561503899294528,
+              "damping_error_exact_percent": 4.338094793026551,
+              "report_display": ["0.56%", "4.34%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 1.9678308493045062,
+              "damping_error_exact_percent": 1.560341925670501,
+              "report_display": ["1.97%", "1.56%"]
+            }
+          },
+          "fd": {
+            "M1": {
+              "frequency_error_exact_percent": 0.10202793781745825,
+              "damping_error_exact_percent": 1.4828148957974612,
+              "report_display": ["0.10%", "1.48%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 2.239842583962795,
+              "damping_error_exact_percent": 2.7391206746808026,
+              "report_display": ["2.24%", "2.74%"]
+            }
+          }
+        }
+      }
+    },
+    "enhanced_forward_pinn_zerilli_l2": {
+      "configuration": "configs/zerilli_l2_greedy_f03_lbfgs30k.yaml",
+      "population": "canonical",
+      "field": {
+        "source": "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
+        "rmsd": {
+          "tracked_exact": 0.0008167511024456839,
+          "report_numeric": 0.000817,
+          "report_display": "8.17e-4"
+        },
+        "mad": {
+          "tracked_exact": 0.0004986152172070367,
+          "report_numeric": null,
+          "report_display": null
+        },
+        "relative_l2": {
+          "tracked_exact_fraction": 0.005792748505509903,
+          "report_numeric_percent": 0.58,
+          "report_display": "0.58%"
+        }
+      },
+      "qnm": {
+        "source_directories": {
+          "pinn": "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k",
+          "fd": "outputs/qnm/zerilli_l2_paper"
+        },
+        "selection": "retrospective closest to Leaver among M1-M5, independently for frequency and damping time",
+        "headline": {
+          "frequency": {
+            "method": "M4",
+            "tracked_exact_percent": 0.02856302176368963,
+            "report_numeric_percent": 0.029,
+            "report_display": "0.029% (M4)"
+          },
+          "damping_time": {
+            "method": "M2",
+            "tracked_exact_percent": 1.9911044479491709,
+            "report_numeric_percent": 1.99,
+            "report_display": "1.99% (M2)"
+          }
+        },
+        "per_estimator": {
+          "pinn": {
+            "M1": {
+              "frequency_error_exact_percent": 0.6793280131805827,
+              "damping_error_exact_percent": 2.832087492279602,
+              "report_display": ["0.68%", "2.83%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 1.5379580669457338,
+              "damping_error_exact_percent": 1.9911044479491709,
+              "report_display": ["1.54%", "1.99%"]
+            },
+            "M3": {
+              "frequency_error_exact_percent": 29.22648627276643,
+              "damping_error_exact_percent": 30.27909842093073,
+              "report_display": ["29.2%", "30.3%"]
+            },
+            "M4": {
+              "frequency_error_exact_percent": 0.02856302176368963,
+              "damping_error_exact_percent": 2.6529599175641896,
+              "report_display": ["0.029%", "2.65%"]
+            },
+            "M5": {
+              "frequency_error_exact_percent": 0.23051192330471823,
+              "damping_error_exact_percent": 3.905424972840918,
+              "report_display": ["0.23%", "3.91%"]
+            }
+          },
+          "fd": {
+            "M1": {
+              "frequency_error_exact_percent": 0.5574026321547845,
+              "damping_error_exact_percent": 2.778720496096923,
+              "report_display": ["0.56%", "2.78%"]
+            },
+            "M2": {
+              "frequency_error_exact_percent": 1.6305674710146127,
+              "damping_error_exact_percent": 1.9966416236970703,
+              "report_display": ["1.63%", "2.00%"]
+            },
+            "M3": {
+              "frequency_error_exact_percent": 0.6056565264615192,
+              "damping_error_exact_percent": 2.8277927219364085,
+              "report_display": ["0.61%", "2.83%"]
+            },
+            "M4": {
+              "frequency_error_exact_percent": 0.06177299336929588,
+              "damping_error_exact_percent": 3.950015949274441,
+              "report_display": ["0.062%", "3.95%"]
+            },
+            "M5": {
+              "frequency_error_exact_percent": 0.2198966095922743,
+              "damping_error_exact_percent": 4.867576240283676,
+              "report_display": ["0.220%", "4.87%"]
+            }
+          }
+        }
+      }
+    },
+    "schwarzschild_hfno": {
+      "configuration": "configs/hybrid_sw_gate_s1em3_t100.yaml",
+      "dataset_configuration": "configs/hybrid_sw_dataset_t100.yaml",
+      "training": {
+        "source": "outputs/hybrid/fno_sw_gate_s1em3_t100/history.json",
+        "model_parameters_exact": 1127521,
+        "epochs_exact": 100,
+        "best_epoch_exact": 99,
+        "best_validation_mse_exact": 0.0000017884555973068928,
+        "report_display": "1.79e-6"
+      },
+      "canonical_quintic": {
+        "source": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+        "interpolation": "quintic",
+        "field": {
+          "hybrid_rmsd_exact": 0.0016983399792619086,
+          "hybrid_rmsd_report_display": "1.70e-3",
+          "hybrid_relative_l2_exact_fraction": 0.012419545150127404,
+          "hybrid_relative_l2_report_display": "1.24%",
+          "prior_rmsd_exact": 0.015321999406623711,
+          "prior_rmsd_report_display": "1.53e-2",
+          "prior_relative_l2_exact_fraction": 0.11204603656771284,
+          "prior_relative_l2_report_display": "11.20%"
+        },
+        "qnm_window": [10.0, 80.0],
+        "qnm_headline": {
+          "frequency": {
+            "method": "M5",
+            "tracked_exact_percent": 0.04698603996931102,
+            "report_numeric_percent": 0.047,
+            "report_display": "0.047% (M5)"
+          },
+          "damping_time": {
+            "method": "M4",
+            "tracked_exact_percent": 1.3096912442690418,
+            "report_numeric_percent": 1.31,
+            "report_display": "1.31% (M4)"
+          }
+        }
+      },
+      "population_100_legacy_cubic": {
+        "field_source": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
+        "qnm_source": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json",
+        "interpolation": "cubic",
+        "n": 100,
+        "field": {
+          "hybrid_mse_exact": 0.000007540388935864746,
+          "hybrid_rmsd_derived_exact": 0.002745976863679799,
+          "hybrid_rmsd_report_display": "2.75e-3",
+          "hybrid_relative_l2_exact_fraction": 0.018527796258721974,
+          "hybrid_relative_l2_report_display": "1.85%",
+          "prior_mse_exact": 0.00034361586496362354,
+          "prior_relative_l2_exact_fraction": 0.1339463952018683,
+          "prior_relative_l2_report_display": "13.39%",
+          "prior_to_hybrid_mse_factor_derived_exact": 45.57004524385545,
+          "report_display": "46x"
+        },
+        "qnm_window": [10.0, 100.0],
+        "qnm_headline": {
+          "frequency": {
+            "method": "M4",
+            "tracked_exact_median_percent": 0.15170832239338675,
+            "report_numeric_percent": 0.152,
+            "report_display": "0.152% (M4)"
+          },
+          "damping_time": {
+            "method": "M4",
+            "tracked_exact_median_percent": 0.5283730205646947,
+            "report_numeric_percent": 0.528,
+            "report_display": "0.528% (M4)"
+          }
+        },
+        "per_estimator_medians": {
+          "hybrid": {
+            "M1": [0.4227773676850267, 1.4164836370519955],
+            "M2": [2.1905727767864285, 10.31866628048649],
+            "M3": [1.468415459215118, 7.978611231212504],
+            "M4": [0.15170832239338675, 0.5283730205646947],
+            "M5": [0.2502481771371595, 1.3698746780179187]
+          },
+          "fine_reference": {
+            "M1": [0.42138574544332874, 1.1633335156039086],
+            "M2": [2.1532284671139017, 10.30285613344747],
+            "M3": [1.4436927288405954, 7.930404763733446],
+            "M4": [0.0643514965213788, 0.09188352272836829],
+            "M5": [0.13803172566274277, 1.0853263054379705]
+          },
+          "report_display_order": ["frequency_error_percent", "damping_error_percent"]
+        }
+      },
+      "inference_work_proxy": {
+        "fine_fd_point_updates_exact": 1001000,
+        "k4_fd_point_updates_exact": 62750,
+        "fine_to_k4_ratio_exact": 15.952191235059761,
+        "report_display": "15.95x fewer finite-difference point updates",
+        "qualification": "Operation-count proxy only; it is not a measured end-to-end wall-clock speedup and excludes interpolation and FNO evaluation."
+      }
+    },
+    "kerr_hfno_l4_m2": {
+      "configuration": "kerr/configs/hybrid_kerr_l4_decoupled.yaml",
+      "aggregate_source": "kerr/outputs/_run2_download/report.json",
+      "n": 128,
+      "training": {
+        "source": "kerr/outputs/_run2_download/history.json",
+        "model_parameters_exact": 7697042,
+        "epochs_exact": 200,
+        "best_epoch_exact": 196,
+        "best_validation_mse_exact": 0.00013878380559617653,
+        "report_display": "1.39e-4"
+      },
+      "field_population_medians": {
+        "prior_relative_l2_exact_fraction": 0.5952579975128174,
+        "prior_report_display": "59.5%",
+        "hybrid_relative_l2_exact_fraction": 0.007770239841192961,
+        "hybrid_report_display": "0.78%",
+        "richardson_relative_l2_exact_fraction": 0.00007926076068542898,
+        "richardson_report_display": "0.008%",
+        "prior_to_hybrid_median_factor_derived_exact": 76.60741620318218,
+        "report_display": "77x"
+      },
+      "historical_report_selector": {
+        "definition": "For each field and quantity, select after extraction the finite full-table candidate closest to the Leaver value; frequency and damping time may use different estimators.",
+        "frequency_error_exact_median_percent": 0.33198118601188925,
+        "frequency_report_display": "0.33%",
+        "damping_error_exact_median_percent": 1.520401625679467,
+        "damping_report_display": "1.52%",
+        "fine_frequency_error_exact_median_percent": 0.052126262279009766,
+        "fine_frequency_report_display": "0.05%",
+        "fine_damping_error_exact_median_percent": 0.26546359282566445,
+        "fine_damping_report_display": "0.27%"
+      },
+      "prespecified_consensus_and_gate": {
+        "definition": "Robust consensus of surviving target-mode estimators; the Leaver pole is used for mode identification and a 12% candidate rejection band.",
+        "hybrid_frequency_error_exact_median_percent": 1.222293885668292,
+        "hybrid_damping_error_exact_median_percent": 6.445847767191697,
+        "fine_frequency_error_exact_median_percent": 0.6686466056413097,
+        "fine_damping_error_exact_median_percent": 2.082743896014362,
+        "field_threshold_fraction": 0.05,
+        "frequency_threshold_percent": 1.0,
+        "damping_threshold_percent": 5.0,
+        "field_pass": true,
+        "qnm_pass": false,
+        "overall_pass": false,
+        "qualification": "This consensus is the deployable acceptance quantity; it is not the value printed in the main report table."
+      },
+      "retrospective_by_spin": [
+        {
+          "spin_bin": [0.0, 0.3],
+          "n": 41,
+          "field_prior_exact_fraction": 0.5121511220932007,
+          "field_hybrid_exact_fraction": 0.007014906499534845,
+          "field_richardson_exact_fraction": 0.0000357660828740336,
+          "hybrid_frequency_error_exact_percent": 0.5323565399757644,
+          "fine_frequency_error_exact_percent": 0.059297503551837126,
+          "hybrid_damping_error_exact_percent": 1.7868354426049096,
+          "fine_damping_error_exact_percent": 0.4623200621988095,
+          "report_display": ["51.2%", "0.70%", "0.004%", "0.53%", "0.06%", "1.79%", "0.46%"]
+        },
+        {
+          "spin_bin": [0.3, 0.6],
+          "n": 40,
+          "field_prior_exact_fraction": 0.5907076001167297,
+          "field_hybrid_exact_fraction": 0.0070481570437550545,
+          "field_richardson_exact_fraction": 0.00005789250644738786,
+          "hybrid_frequency_error_exact_percent": 0.2703713456437886,
+          "fine_frequency_error_exact_percent": 0.07740315131251463,
+          "hybrid_damping_error_exact_percent": 1.6680441779738795,
+          "fine_damping_error_exact_percent": 0.42043808521505144,
+          "report_display": ["59.1%", "0.70%", "0.006%", "0.27%", "0.08%", "1.67%", "0.42%"]
+        },
+        {
+          "spin_bin": [0.6, 0.8],
+          "n": 27,
+          "field_prior_exact_fraction": 0.656998872756958,
+          "field_hybrid_exact_fraction": 0.008579764515161514,
+          "field_richardson_exact_fraction": 0.00013041782949585468,
+          "hybrid_frequency_error_exact_percent": 0.22916368339892917,
+          "fine_frequency_error_exact_percent": 0.04375860505580073,
+          "hybrid_damping_error_exact_percent": 1.2232704468411093,
+          "fine_damping_error_exact_percent": 0.16232613071382104,
+          "report_display": ["65.7%", "0.86%", "0.013%", "0.23%", "0.04%", "1.22%", "0.16%"]
+        },
+        {
+          "spin_bin": [0.8, 0.95],
+          "n": 20,
+          "field_prior_exact_fraction": 0.7360661029815674,
+          "field_hybrid_exact_fraction": 0.010766223073005676,
+          "field_richardson_exact_fraction": 0.0006320428219623864,
+          "hybrid_frequency_error_exact_percent": 0.3831109583832071,
+          "fine_frequency_error_exact_percent": 0.01661199998011316,
+          "hybrid_damping_error_exact_percent": 2.190050757850462,
+          "fine_damping_error_exact_percent": 0.024429501951798743,
+          "report_display": ["73.6%", "1.08%", "0.063%", "0.38%", "0.02%", "2.19%", "0.02%"]
+        }
+      ]
+    }
+  }
+}

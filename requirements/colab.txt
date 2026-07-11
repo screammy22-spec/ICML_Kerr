@@ -1,0 +1,7 @@
+# Packages absent from, or version-sensitive in, the standard Colab image.
+# PyTorch is deliberately supplied by the selected Colab accelerator image.
+deepxde==1.15.0
+neuraloperator==2.0.0
+qnm==0.4.4
+pyyaml>=6,<7
+tqdm>=4.66,<5

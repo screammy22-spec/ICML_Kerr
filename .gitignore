@@ -1,0 +1,52 @@
+__pycache__/
+*.pyc
+*.pyo
+*.egg-info/
+*.eggs/
+dist/
+build/
+.venv/
+venv_csd3/
+venv_gpu/
+venv_*/
+.vscode/
+.idea/
+*.npz
+*.pt
+*.err
+*.out
+
+# RDS scratch symlink for live datasets/outputs (never commit the data pointer)
+# /outputs   (un-ignored 2026-07-03: contains recovered paper figures, irreplaceable)
+
+# LaTeX build artifacts
+*.aux
+*.blg
+*.fdb_latexmk
+*.fls
+*.log
+*.nav
+*.snm
+*.toc
+*.synctex.gz
+.texmf/
+.pip.lock
+
+# Reproduction runs are always generated locally.  The immutable reference
+# records live under results/reference/; large artifacts are stored externally
+# and described by artifacts/manifest.yaml.
+runs/
+.cache/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# course materials / other students' work - never publish
+DIS_Project_Report__Multimessenger_ML_.pdf
+handbook.pdf
+DIS_EXECUTIVE_SUMMARY__FINAL_4_DILLMAN.pdf
+notes/thesis_refs/
+
+# recovered chat transcripts (local only, never publish)
+.chat_recovery/

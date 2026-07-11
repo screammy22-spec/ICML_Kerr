@@ -1,0 +1,310 @@
+{
+  "schema_version": "1.0",
+  "release": "v1.0.0-draft",
+  "audit_date": "2026-07-11",
+  "audited_source_commit": "6ac38c93dcacea71d389b562dcfac84317c92d56",
+  "audit_scope": "Provenance audit of the numerical values and report-facing artifacts; no model was retrained during this audit.",
+  "authority_order": {
+    "reported_display_and_method_claims": [
+      "report/src/main.tex and report/src/sections/*.tex",
+      "report/src/executive_summary.tex"
+    ],
+    "unrounded_numeric_values": [
+      "per-run metrics, history and QNM JSON files named below",
+      "a transparent deterministic derivation from those values, explicitly labelled as derived"
+    ],
+    "excluded_as_primary_authority": [
+      "pre-cleanup commit 6ac38c93:results/report_metrics.json"
+    ]
+  },
+  "excluded_source_note": "The pre-cleanup results/report_metrics.json contains older, conflicting Zerilli-reproduction values and a historical Kerr block labelled NONreproduced. It remains recoverable from audited commit 6ac38c93 and the protected raw bundle, but is removed from the submission tree and is not a source for this frozen ledger.",
+  "global_references": {
+    "schwarzschild_qnm": {
+      "M_omega_real": 0.3737,
+      "tau_over_M": 11.241,
+      "report_location": "report/src/sections/results.tex"
+    },
+    "kerr_qnm": {
+      "description": "Spin-dependent Leaver value for the labelled (4,2,0) mode",
+      "implementation": "kerr/src/qnm_kerr_reference.py",
+      "stored_per_sample_location_when_corpus_exists": "<split>_qnm in each Kerr corpus NPZ"
+    }
+  },
+  "experiments": {
+    "reproduction_zerilli_l2": {
+      "report_role": "Faithful time-domain PINN reproduction for the even-parity Zerilli equation",
+      "configuration": "configs/zerilli_l2_paper.yaml",
+      "entry_point": "scripts/run_pinn.py",
+      "seed": 1234,
+      "dtype": "float64",
+      "training_schedule": {
+        "adam_iterations": 10000,
+        "lbfgs_iterations": 15000,
+        "collocation_resample_period": 100,
+        "adaptive_sampling": false
+      },
+      "field_metric_source": {
+        "path": null,
+        "status": "missing",
+        "surviving_evidence": "Rounded values in report/src/sections/results.tex and checked-in figures"
+      },
+      "qnm_sources": [
+        "outputs/qnm/zerilli_l2_paper/pinn_method1.json",
+        "outputs/qnm/zerilli_l2_paper/pinn_method2.json",
+        "outputs/qnm/zerilli_l2_paper/fd_method1.json",
+        "outputs/qnm/zerilli_l2_paper/fd_method2.json"
+      ],
+      "qnm_extraction_reference_use": "Neither M1 nor M2 uses the Leaver value during fitting. Leaver is used after extraction to calculate errors and choose the retrospective report entry.",
+      "report_selector": "M1/M2 Leaver-closest lower envelope, selected separately for frequency and damping time",
+      "missing_primary_artifacts": [
+        "outputs/pinn/zerilli_l2_paper/zerilli_l2_paper_fd.npz",
+        "outputs/pinn/zerilli_l2_paper/zerilli_l2_paper_pinn.npz",
+        "trained PINN checkpoint",
+        "outputs/pinn/zerilli_l2_paper/metrics.json"
+      ],
+      "confidence": "QNM exact values are backed by tracked JSON. Field values are report-rounded only and require a clean rerun for an exact regression target."
+    },
+    "reproduction_regge_wheeler_l2": {
+      "report_role": "Faithful time-domain PINN reproduction for the odd-parity Regge-Wheeler equation",
+      "configuration": "configs/regge_wheeler_l2_paper.yaml",
+      "entry_point": "scripts/run_pinn.py",
+      "seed": 1234,
+      "dtype": "float64",
+      "training_schedule": {
+        "adam_iterations": 10000,
+        "lbfgs_iterations": 15000,
+        "collocation_resample_period": 100,
+        "adaptive_sampling": false
+      },
+      "field_metric_source": "outputs/pinn/regge_wheeler_l2_paper/metrics.json",
+      "qnm_sources": [
+        "outputs/qnm/regge_wheeler_l2_paper/pinn_method1.json",
+        "outputs/qnm/regge_wheeler_l2_paper/pinn_method2.json",
+        "outputs/qnm/regge_wheeler_l2_paper/fd_method1.json",
+        "outputs/qnm/regge_wheeler_l2_paper/fd_method2.json"
+      ],
+      "qnm_extraction_reference_use": "Neither M1 nor M2 uses the Leaver value during fitting. Leaver is used after extraction to calculate errors and choose the retrospective report entry.",
+      "report_selector": "M1/M2 Leaver-closest lower envelope, selected separately for frequency and damping time",
+      "historical_runtime_record": {
+        "wall_seconds": 7968.464552,
+        "device": "cuda RTX 5070 Ti Laptop sm_120",
+        "source": "pre-cleanup commit 6ac38c93:results/report_metrics.json",
+        "qualification": "Historical metadata only; it is not embedded in the per-run metrics or loss log and was not independently revalidated in this audit."
+      },
+      "missing_primary_artifacts": [
+        "outputs/pinn/regge_wheeler_l2_paper/regge_wheeler_l2_paper_fd.npz",
+        "outputs/pinn/regge_wheeler_l2_paper/regge_wheeler_l2_paper_pinn.npz",
+        "trained PINN checkpoint"
+      ],
+      "confidence": "Exact field and QNM values are backed by tracked JSON; field and checkpoint regeneration still requires retraining."
+    },
+    "enhanced_forward_pinn_zerilli_l2": {
+      "report_role": "Residual-greedy, extended-quasi-Newton forward PINN",
+      "configuration": "configs/zerilli_l2_greedy_f03_lbfgs30k.yaml",
+      "entry_point": "scripts/run_pinn.py",
+      "seed": 1234,
+      "dtype": "float64",
+      "training_schedule": {
+        "adam_iterations": 10000,
+        "lbfgs_iterations": 30000,
+        "adaptive_sampling": {
+          "method": "greedy",
+          "period": 1000,
+          "candidate_points": 100000,
+          "greedy_fraction": 0.3
+        }
+      },
+      "field_metric_source": "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
+      "qnm_source_directory": "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k",
+      "fd_qnm_source_directory": "outputs/qnm/zerilli_l2_paper",
+      "qnm_extraction_reference_use": "M1-M5 are fitted without the Leaver value. Leaver is used after extraction for errors and retrospective report selection.",
+      "report_selector": "Leaver-closest lower envelope over M1-M5, selected separately for frequency and damping time",
+      "diagnostic_qualification": "M3 is ill-conditioned on the reported PINN waveform; M4 and M5 scan fitting windows. M4 spread is a window-sensitivity diagnostic, not a complete uncertainty budget.",
+      "missing_primary_artifacts": [
+        "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/zerilli_l2_greedy_f03_lbfgs30k_fd.npz",
+        "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/zerilli_l2_greedy_f03_lbfgs30k_pinn.npz",
+        "trained PINN checkpoint"
+      ],
+      "confidence": "Exact field and finite headline QNM values are backed by tracked JSON. Scan JSONs contain non-finite tokens and must be normalised before strict machine validation."
+    },
+    "schwarzschild_hfno": {
+      "report_role": "Hybrid Fourier neural operator for a family of Zerilli evolutions",
+      "dataset_configuration": "configs/hybrid_sw_dataset_t100.yaml",
+      "training_configuration": "configs/hybrid_sw_gate_s1em3_t100.yaml",
+      "model": {
+        "input_channels": 5,
+        "hidden_channels": 32,
+        "fourier_modes_t_x": [16, 32],
+        "layers": 4,
+        "parameters": 1127521,
+        "gate_scale": 0.001
+      },
+      "data": {
+        "parameter_ranges": {
+          "M": [0.8, 1.2],
+          "x0": [2.0, 6.0],
+          "sigma": [3.0, 7.0]
+        },
+        "split_sizes": [1000, 100, 100],
+        "sobol_seed": 0,
+        "fine_grid": [1001, 1001],
+        "deployment_prior": "k=4 second-order FD solve",
+        "training_target": "Second-order Richardson field (4*U(k2)-U(k4))/3 minus the k4 prior; the fine field is evaluation-only"
+      },
+      "training": {
+        "entry_point": "scripts/train_hybrid_fno.py",
+        "optimizer": "AdamW",
+        "epochs": 100,
+        "batch_size": 8,
+        "seed": 1234,
+        "best_epoch": 99,
+        "best_validation_mse": 0.0000017884555973068928,
+        "source": "outputs/hybrid/fno_sw_gate_s1em3_t100/history.json"
+      },
+      "interpolation_protocols": {
+        "training": {
+          "method": "quintic tensor-product spline",
+          "code_path": "scripts/train_hybrid_fno.py -> src.hybrid_data_pipe.assemble_richardson -> upsample_to_fine(method='quintic')"
+        },
+        "canonical": {
+          "method": "quintic tensor-product spline",
+          "code_path": "scripts/hybrid_canonical_sweep.py -> scripts.make_hybrid_paper_figs._solve_canonical -> upsample_to_fine default method",
+          "qualification": "A nearby source comment says cubic, but the called function defaults to quintic; executable behavior and report text are quintic."
+        },
+        "population_100": {
+          "method": "legacy cubic RegularGridInterpolator path",
+          "code_path": "scripts/eval_hybrid_sw.py and scripts/eval_hybrid_protocol1.py -> src.hybrid_data_pipe.assemble_split",
+          "qualification": "The 100-case field and QNM statistics in the report belong specifically to this archived cubic path."
+        }
+      },
+      "canonical_sources": [
+        "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
+        "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/report.json"
+      ],
+      "population_sources": [
+        "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
+        "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json"
+      ],
+      "supplemental_gate_lineage": {
+        "decile_table_source": "outputs/hybrid/fno_sw_gate_s1em3/eval/report.json",
+        "decile_table_configs": [
+          "configs/hybrid_sw_dataset.yaml",
+          "configs/hybrid_sw_gate_s1em3.yaml"
+        ],
+        "figure_and_correlation_source": "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/report.json",
+        "qualification": "The frozen appendix table uses the earlier t=50 diagnostic, while the adjacent grad_vs_error figure and r=0.921 statement use the t=100 run. The old bundle is supplemental provenance, not a fifth primary model."
+      },
+      "derived_values": {
+        "population_rmsd": "sqrt(summary.field.mse_hybrid)",
+        "population_mse_improvement": "summary.field.mse_baseline / summary.field.mse_hybrid",
+        "fd_point_update_ratio": "(1001*1000)/(251*250)"
+      },
+      "artifact_schema_drift": "The tracked protocol1_xq10_te100.json has an older medians schema. The current script writes protocol1_xq10_m4end100.json with population_medians and canonical blocks. The final notebook must emit one versioned schema and compare it with this ledger.",
+      "missing_primary_artifacts": [
+        "outputs/hybrid/dataset_sw_k4_t100.npz",
+        "outputs/hybrid/dataset_sw_k2_t100.npz",
+        "outputs/hybrid/fno_sw_gate_s1em3_t100/model_best.pt"
+      ],
+      "confidence": "Exact aggregate values are backed by tracked JSON, and interpolation behavior is backed by code inspection. Bitwise regeneration against the audited commit is not possible without the missing corpora/checkpoint."
+    },
+    "kerr_hfno_l4_m2": {
+      "report_role": "Complex hyperboloidal radial Teukolsky hFNO across spin",
+      "configuration": "kerr/configs/hybrid_kerr_l4_decoupled.yaml",
+      "entry_point": "kerr/scripts/train_eval_hybrid_kerr.py",
+      "model": {
+        "angular_mode": [4, 2],
+        "spin_weight": -2,
+        "input_channels": 4,
+        "output_channels": 2,
+        "hidden_channels": 48,
+        "fourier_modes_tau_sigma": [64, 24],
+        "layers": 4,
+        "parameters": 7697042
+      },
+      "data": {
+        "parameter_ranges": {
+          "a_over_M": [0.0, 0.95],
+          "r0": [8.0, 11.0],
+          "width": [1.0, 1.5]
+        },
+        "split_sizes": [1024, 128, 128],
+        "sobol_seed": 0,
+        "fine": "N=801, fourth-order, evaluation only",
+        "deployment_prior": "k8, N=101, second-order",
+        "richardson_rungs": "k2 N=401 and k4 N=201, both fourth-order",
+        "training_target": "(16*U(k2)-U(k4))/15 minus the k8 prior",
+        "radial_interpolation": "quintic"
+      },
+      "training": {
+        "epochs": 200,
+        "batch_size": 8,
+        "seed": 1234,
+        "best_epoch": 196,
+        "best_validation_mse": 0.00013878380559617653,
+        "source": "kerr/outputs/_run2_download/history.json",
+        "qualification": "The history file does not embed a source commit, resolved configuration, dependency environment, hardware identity or wall time."
+      },
+      "aggregate_source": "kerr/outputs/_run2_download/report.json",
+      "per_sample_source": "kerr/outputs/_run2_download/per_sample.json",
+      "qnm_mode_identification": "The spin-dependent Leaver pole labels the (4,2,0) candidate in multimode fits; candidates more than 12% away in frequency are rejected. This is mode identification, not direct frequency fitting.",
+      "prespecified_consensus": {
+        "source_keys": [
+          "qnm_Mw_err_pct.hybrid.median",
+          "qnm_tau_err_pct.hybrid.median"
+        ],
+        "role": "Acceptance-gate and deployable target-mode ensemble",
+        "frequency_error_median_percent": 1.222293885668292,
+        "damping_error_median_percent": 6.445847767191697,
+        "field_pass": true,
+        "qnm_pass": false,
+        "overall_pass": false
+      },
+      "historical_report_selector": {
+        "source_keys": [
+          "qnm_Mw_err_pct_best.hybrid.median",
+          "qnm_tau_err_pct_best.hybrid.median"
+        ],
+        "role": "Retrospective full-table per-quantity Leaver-closest lower envelope printed in the report",
+        "frequency_error_median_percent": 0.33198118601188925,
+        "damping_error_median_percent": 1.520401625679467,
+        "qualification": "This is not the acceptance-gate result and does not represent a preselected estimator."
+      },
+      "field_improvement_factors": {
+        "tracked_mean_ratio": 67.0207748413086,
+        "derived_median_ratio": 76.60741620318218,
+        "report_rounded_median_ratio": 77,
+        "qualification": "The tracked report.json field hybrid_over_prior_factor is a ratio of means; the report's factor 77 is the ratio of medians."
+      },
+      "missing_primary_artifacts": [
+        "kerr/outputs/phase_c_l4_decoupled/dataset_train.npz",
+        "kerr/outputs/phase_c_l4_decoupled/dataset_val.npz",
+        "kerr/outputs/phase_c_l4_decoupled/dataset_test.npz",
+        "kerr/outputs/phase_c_l4_decoupled/fno_hybrid_kerr/model.pt"
+      ],
+      "format_qualification": "per_sample.json contains bare NaN tokens and is not strict JSON.",
+      "confidence": "The exact aggregate and by-spin values are backed by the downloaded JSON bundle and agree with report rounding. Field-level regeneration and independent training verification are blocked by the missing corpus and checkpoint."
+    }
+  },
+  "known_pipeline_blockers": [
+    {
+      "id": "pinn_fd_npz_path_mismatch",
+      "detail": "scripts/run_pinn.py writes <run>_fd.npz under outputs/pinn/<run>/, while scripts/extract_qnm.py --source fd reads outputs/fd/<run>_fd.npz. The final notebooks must use one canonical path or an explicit compatibility layer."
+    },
+    {
+      "id": "sw_protocol_filename_schema_drift",
+      "detail": "The tracked Schwarzschild population QNM artifact uses the legacy te100 filename/schema; the current script emits m4end100 and a different top-level schema."
+    },
+    {
+      "id": "missing_large_artifact_archive",
+      "detail": "No immutable external URL, DOI, checksum or archive manifest is recorded for the absent corpora and checkpoints."
+    },
+    {
+      "id": "incomplete_runtime_provenance",
+      "detail": "Most histories lack resolved dependency versions, hardware identity, peak memory and end-to-end stage timing."
+    },
+    {
+      "id": "zerilli_reproduction_frequency_rounding",
+      "detail": "The tracked M2 frequency error is 1.0454414191411794%, which conventionally rounds to 1.05% at two decimal places, while the report displays 1.04%. The ledger preserves both and does not silently alter the report."
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+cff-version: 1.2.0
+message: "If you use this software or its research artifacts, please cite the project report and this software release."
+title: "Hybrid Neural Methods for Black-Hole Ringdown"
+type: software
+authors:
+  - family-names: Chung
+    given-names: Jonathan
+repository-code: "https://github.com/ScreaM835/QNM_Project_Fresh"
+url: "https://github.com/ScreaM835/QNM_Project_Fresh"
+version: 1.0.0
+date-released: 2026-07-11
+license: MIT
+preferred-citation:
+  type: thesis
+  title: "Hybrid Fourier Neural Operators for Time-Domain Black-Hole Perturbations and Quasinormal Mode Extraction"
+  authors:
+    - family-names: Chung
+      given-names: Jonathan
+  year: 2026
+  institution:
+    name: University of Cambridge

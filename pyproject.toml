@@ -1,0 +1,105 @@
+[build-system]
+requires = ["hatchling>=1.26"]
+build-backend = "hatchling.build"
+
+[project]
+name = "qnm-hybrid-ringdown"
+version = "1.0.0"
+description = "Reproducible PINN and hybrid neural-operator workflows for time-domain black-hole perturbations"
+readme = "README.md"
+requires-python = ">=3.10,<3.13"
+license = {file = "LICENSE"}
+authors = [
+  {name = "Jonathan Chung"},
+]
+keywords = [
+  "black-hole-perturbation-theory",
+  "quasinormal-modes",
+  "physics-informed-neural-networks",
+  "fourier-neural-operators",
+]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Scientific/Engineering :: Physics",
+]
+dependencies = [
+  "deepxde==1.15.0",
+  "matplotlib>=3.7,<3.11",
+  "neuraloperator==2.0.0",
+  "numpy>=1.24,<3",
+  "pyyaml>=6,<7",
+  "qnm==0.4.4",
+  "scipy>=1.10,<2",
+  "torch>=2.1,<3",
+  "tqdm>=4.66,<5",
+]
+
+[project.optional-dependencies]
+dev = [
+  "jsonschema>=4.23",
+  "nbclient>=0.10",
+  "nbformat>=5.10",
+  "pre-commit>=4.0",
+  "pytest>=8.0",
+  "ruff>=0.9",
+]
+plots = [
+  "pillow>=10",
+  "plotly>=5.20",
+]
+
+[project.urls]
+Repository = "https://github.com/ScreaM835/QNM_Project_Fresh"
+Report = "https://github.com/ScreaM835/QNM_Project_Fresh/blob/main/report/report.pdf"
+
+[project.scripts]
+qnm-ringdown = "qnm_ringdown.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/qnm_ringdown"]
+
+[tool.pytest.ini_options]
+addopts = "-ra"
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+extend-exclude = [
+  # The numerical research programs and generated notebooks are kept outside
+  # automatic lint rewrites; the maintained orchestration package and tests
+  # remain fully linted below.
+  "scripts",
+  "kerr/scripts",
+  "kerr/src",
+  "notebooks",
+  "src/__init__.py",
+  "src/config.py",
+  "src/fd_solver.py",
+  "src/fno_dataset.py",
+  "src/fno_model.py",
+  "src/fno_qnm_head.py",
+  "src/hybrid_data_pipe.py",
+  "src/hybrid_dataset.py",
+  "src/hybrid_fno.py",
+  "src/initial_data.py",
+  "src/pinn.py",
+  "src/plotting.py",
+  "src/potentials.py",
+  "src/qnm.py",
+  "src/utils.py",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B", "D"]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/*.py" = ["D100", "D103"]
+
+[tool.ruff.lint.pydocstyle]
+convention = "numpy"

@@ -1,0 +1,49 @@
+# Kerr hFNO configuration for the reported (ell,m)=(4,2) experiment.
+#
+# The model input and Richardson target use different resolutions:
+#
+#   * numerical prior: N=101 with second-order centred differences;
+#   * training target: fourth-order Richardson extrapolation of the N=401 and
+#     N=201 fields, (16*upsample(u_401)-upsample(u_201))/15;
+#   * evaluation reference: N=801 with fourth-order centred differences.
+#
+# The fine field is used only for held-out evaluation and does not enter the
+# training target. Build the corpus with
+#   --coarse-n '2:401,4:201,8:101' --ks 2 4 8 --grid-order '1:4,2:4,4:4,8:2'.
+# All fields are interpolated onto the N=801 spatial grid before assembly. QNM
+# evaluation uses the per-sample Leaver frequency to identify the labelled mode
+# within the multi-estimator candidate set.
+
+seed: 1234
+
+data:
+  dir: kerr/outputs/phase_c_l4_decoupled
+  target_mode: richardson        # Richardson target; "supervised" uses the fine field
+  prior_grid: k8                 # N=101 prior; null uses the N=201 Richardson rung
+  richardson_p: 4                # order-4 Richardson on the k2/k4 (401/201) pair
+
+fno:
+  modes_tau: 64                  # retained temporal Fourier modes
+  modes_sigma: 24                # retained compactified-radial Fourier modes
+  hidden_channels: 48
+  n_layers: 4
+  domain_padding: [0.08, 0.08]   # non-periodic hyperboloidal domain, both axes
+  positional_embedding: grid
+
+train:
+  epochs: 200
+  lr: 1.0e-3
+  weight_decay: 1.0e-6
+  batch_size: 8
+  patience: 30
+
+acceptance:                      # evaluation thresholds
+  field_rl2: 0.05                # held-out field rel-L2 <= 5%
+  qnm_Mw: 0.01                   # M*omega <= 1% vs Leaver
+  qnm_tau: 0.05                  # tau <= 5% vs Leaver
+
+eval:
+  qnm_workers: 16                # parallel mode-selective ensemble extraction
+
+logging:
+  out_dir: kerr/outputs/phase_c_l4_decoupled/fno_hybrid_kerr

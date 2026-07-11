@@ -1,0 +1,32 @@
+import ast
+import json
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+EXPECTED = {
+    "01_pinn_reproduction.ipynb",
+    "02_enhanced_pinn.ipynb",
+    "03_schwarzschild_hfno.ipynb",
+    "04_kerr_hfno.ipynb",
+}
+
+
+def test_submission_notebooks_are_valid_json_with_parseable_code():
+    for name in EXPECTED:
+        path = REPO / "notebooks" / name
+        notebook = json.loads(path.read_text(encoding="utf-8"))
+        assert notebook["nbformat"] == 4
+        assert notebook["metadata"]["accelerator"] == "GPU"
+        for index, cell in enumerate(notebook["cells"]):
+            if cell["cell_type"] == "code":
+                ast.parse("".join(cell["source"]), filename=f"{name}:cell-{index}")
+
+
+def test_each_notebook_calls_one_canonical_workflow():
+    for name in EXPECTED:
+        notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
+        text = "".join("".join(cell["source"]) for cell in notebook["cells"])
+        assert "qnm_ringdown.workflows" in text
+        assert "RUN_MODE" in text
+        assert "RUN_STAGE" in text
+        assert 'REVISION = "v1.0.0"' in text

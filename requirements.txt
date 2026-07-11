@@ -1,0 +1,4 @@
+# Compatibility entry point for pip-based environments.
+# The authoritative direct dependencies live in pyproject.toml; complete
+# transitive versions are frozen in uv.lock.
+-e .

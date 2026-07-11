@@ -1,0 +1,497 @@
+"""Orchestrate the enhanced Schwarzschild Zerilli PINN experiment.
+
+The selected configuration is
+``configs/zerilli_l2_greedy_f03_lbfgs30k.yaml``: residual-greedy sampling with
+a 30,000-iteration L-BFGS phase.  The workflow runs the complete reported
+M1--M5 extraction stack and regenerates the M4/M5 plateau figures used in the
+report.
+
+``reported`` reuses saved field arrays, ``train`` first regenerates them, and
+``smoke`` performs a reduced field-level pipeline check. Numerical products
+remain below ``repo_dir/outputs`` to preserve the paths used by the reported
+scripts, while ``run_dir`` stores orchestration metadata and the generated
+smoke-test configuration.
+"""
+
+from __future__ import annotations
+
+import argparse
+import os
+import sys
+from collections.abc import Sequence
+from enum import Enum
+from pathlib import Path
+from typing import Any
+
+from qnm_ringdown.schwarzschild.workflow_support import (
+    WorkflowPlan,
+    WorkflowStep,
+    execute_plan,
+    print_manifest_summary,
+    python_command,
+    resolve_directories,
+)
+
+WORKFLOW_NAME = "enhanced_pinn"
+RUN_NAME = "zerilli_l2_greedy_f03_lbfgs30k"
+CONFIG_RELATIVE = Path("configs/zerilli_l2_greedy_f03_lbfgs30k.yaml")
+
+
+class WorkflowMode(str, Enum):
+    """Available data and training modes for the enhanced PINN workflow."""
+
+    REPORTED = "reported"
+    TRAIN = "train"
+    SMOKE = "smoke"
+
+
+class WorkflowStage(str, Enum):
+    """Independently executable stages of the enhanced PINN workflow."""
+
+    ALL = "all"
+    TRAIN = "train"
+    EXTRACT = "extract"
+    REPLOT = "replot"
+
+
+def _mode(value: str | WorkflowMode) -> WorkflowMode:
+    """Return ``value`` as a :class:`WorkflowMode`."""
+    return value if isinstance(value, WorkflowMode) else WorkflowMode(str(value))
+
+
+def _stage(value: str | WorkflowStage) -> WorkflowStage:
+    """Return ``value`` as a :class:`WorkflowStage`."""
+    return value if isinstance(value, WorkflowStage) else WorkflowStage(str(value))
+
+
+def _smoke_config() -> dict[str, Any]:
+    """Return a reduced residual-greedy PINN configuration for pipeline tests."""
+    return {
+        "experiment": {"name": f"smoke_{RUN_NAME}"},
+        "physics": {"M": 1.0, "l": 2, "potential": "zerilli", "pde_sign": "standard"},
+        "domain": {"xmin": -50.0, "xmax": 150.0, "tmin": 0.0, "tmax": 50.0},
+        "initial_data": {
+            "A": 1.0,
+            "x0": 4.0,
+            "sigma": 5.0,
+            "velocity_profile": "outgoing",
+        },
+        "fd": {"dx": 1.0, "dt": 0.5, "scheme": "rk4_mol"},
+        "pinn": {
+            "seed": 1234,
+            "dtype": "float64",
+            "chunk_size": 256,
+            "Nr": 128,
+            "Ni": 32,
+            "Nb": 32,
+            "hidden_layers": [8, 8],
+            "activation": "tanh",
+            "output_transform": "tanh_bound",
+            "lambda": [100.0, 100.0, 100.0, 1.0, 100.0, 1.0, 1.0],
+            "tau_est": 0.0,
+            "adaptive_sampling": {
+                "enabled": True,
+                "method": "greedy",
+                "period": 1,
+                "num_candidates": 256,
+                "greedy_fraction": 0.3,
+                "eval_batch_size": 128,
+            },
+            "adam": {"lr": 1.0e-3, "iters": 2, "resample_period": 1},
+            "lbfgs": {"iters": 2, "resample_period": 1},
+        },
+        "evaluation": {"xq": 10.0},
+        "qnm": {"t_start": 10.0, "t_end": 50.0, "omega_theory": 0.3737},
+        "workflow_metadata": {
+            "source_config": CONFIG_RELATIVE.as_posix(),
+            "reportable": False,
+            "purpose": "pipeline smoke test only",
+        },
+    }
+
+
+def _field_outputs(repo: Path, run_name: str) -> tuple[Path, ...]:
+    """Return the field, metric, and figure products declared by a PINN run."""
+    root = repo / "outputs" / "pinn" / run_name
+    return tuple(
+        root / filename
+        for filename in (
+            f"{run_name}_fd.npz",
+            f"{run_name}_pinn.npz",
+            "metrics.json",
+            "loss_history.json",
+            "snapshots.png",
+            "abs_diff_snapshots.png",
+            "loss.png",
+            "snapshots_zoomed.png",
+            "error_heatmap.png",
+            "error_heatmap_zoomed.png",
+            "ringdown_overlay.png",
+        )
+    )
+
+
+def _training_step(
+    repo: Path,
+    python: str,
+    run_name: str,
+    config: Path,
+    *,
+    resume: bool,
+) -> WorkflowStep:
+    """Describe PINN training and field evaluation for one configuration."""
+    argv = list(
+        python_command(
+            python,
+            repo,
+            "run_pinn.py",
+            "--config",
+            config,
+            "--checkpoint-every",
+            "500",
+        )
+    )
+    if resume:
+        argv.append("--resume")
+    return WorkflowStep.command(
+        "train_enhanced_pinn" if run_name == RUN_NAME else "train_enhanced_pinn_smoke",
+        argv,
+        description="solve the FD reference, train the PINN and evaluate its field",
+        requires=(config,),
+        produces=_field_outputs(repo, run_name),
+        scientific_role="enhanced PINN field and global field-error metrics",
+    )
+
+
+def _extraction_steps(repo: Path, python: str, config: Path) -> list[WorkflowStep]:
+    """Describe M1--M5 extraction for the enhanced FD and PINN waveforms."""
+    pinn_dir = repo / "outputs" / "pinn" / RUN_NAME
+    qnm_dir = repo / "outputs" / "qnm" / RUN_NAME
+    fd_source = pinn_dir / f"{RUN_NAME}_fd.npz"
+    fd_target = repo / "outputs" / "fd" / f"{RUN_NAME}_fd.npz"
+    pinn_source = pinn_dir / f"{RUN_NAME}_pinn.npz"
+    flags = (
+        "--esprit",
+        "--esprit-K",
+        "6",
+        "--two-mode",
+        "--two-mode-2d",
+    )
+    steps = [
+        WorkflowStep.copy(
+            "stage_enhanced_fd_for_qnm",
+            fd_source,
+            fd_target,
+            description="copy the FD field to the path expected by extract_qnm.py",
+            scientific_role="byte-identical enhanced-run FD reference",
+        )
+    ]
+    for source, required in (("pinn", pinn_source), ("fd", fd_target)):
+        steps.append(
+            WorkflowStep.command(
+                f"extract_enhanced_{source}_m1_m5",
+                python_command(
+                    python,
+                    repo,
+                    "extract_qnm.py",
+                    "--config",
+                    config,
+                    "--source",
+                    source,
+                    *flags,
+                ),
+                description=f"run M1--M5 on the enhanced {source} waveform",
+                requires=(config, required),
+                produces=tuple(
+                    qnm_dir / filename
+                    for filename in (
+                        f"{source}_method1.json",
+                        f"{source}_method2.json",
+                        f"{source}_method3_esprit.json",
+                        f"{source}_method4_two_mode.json",
+                        f"{source}_method2_on_m4_plateau.json",
+                        f"{source}_method5_2d_scan.json",
+                        f"{source}_ringdown.png",
+                        f"{source}_method4_stability.png",
+                        f"{source}_method5_2d_heatmap.png",
+                    )
+                ),
+                scientific_role=(
+                    "M1/M2 single-mode, M3 ESPRIT K=6, M4 one-dimensional "
+                    "plateau and M5 two-dimensional window scan"
+                ),
+            )
+        )
+    return steps
+
+
+def _replot_steps(repo: Path, python: str, config: Path) -> list[WorkflowStep]:
+    """Describe regeneration of the enhanced-PINN report figures."""
+    pinn_dir = repo / "outputs" / "pinn" / RUN_NAME
+    qnm_dir = repo / "outputs" / "qnm" / RUN_NAME
+    fd = pinn_dir / f"{RUN_NAME}_fd.npz"
+    pinn = pinn_dir / f"{RUN_NAME}_pinn.npz"
+    return [
+        WorkflowStep.command(
+            "replot_enhanced_fields",
+            python_command(
+                python,
+                repo,
+                "replot_repro_from_npz.py",
+                "--run",
+                RUN_NAME,
+                "--config",
+                config,
+            ),
+            description="regenerate standard field-comparison figures from NPZ",
+            requires=(config, fd, pinn),
+            produces=(
+                pinn_dir / "snapshots.png",
+                pinn_dir / "abs_diff_snapshots.png",
+                pinn_dir / "error_heatmap.png",
+            ),
+            scientific_role="enhanced PINN field snapshots and pointwise error",
+        ),
+        WorkflowStep.command(
+            "replot_enhanced_curve_fit",
+            python_command(
+                python,
+                repo,
+                "plot_curve_fitting.py",
+                "--config",
+                config,
+            ),
+            description="regenerate the enhanced M1/M2 waveform overlay",
+            requires=(
+                config,
+                fd,
+                pinn,
+                qnm_dir / "fd_method1.json",
+                qnm_dir / "fd_method2.json",
+                qnm_dir / "pinn_method1.json",
+                qnm_dir / "pinn_method2.json",
+            ),
+            produces=(qnm_dir / "curve_fitting.png", pinn_dir / "curve_fitting.png"),
+            scientific_role="single-window extraction diagnostic",
+        ),
+        WorkflowStep.command(
+            "final_replot_enhanced_plateaux",
+            python_command(python, repo, "replot_forward_plateau.py"),
+            description="apply the final neutral-title M4 and M5 report style",
+            requires=(
+                qnm_dir / "pinn_method4_two_mode.json",
+                qnm_dir / "pinn_method5_2d_scan.json",
+            ),
+            produces=(
+                qnm_dir / "pinn_method4_stability.png",
+                qnm_dir / "pinn_method5_2d_heatmap.png",
+            ),
+            scientific_role="final dissertation plateau figures",
+        ),
+    ]
+
+
+def _make_plan(
+    *,
+    mode: str | WorkflowMode,
+    stage: str | WorkflowStage,
+    repo_dir: str | os.PathLike[str] | None,
+    run_dir: str | os.PathLike[str] | None,
+    python_executable: str | None,
+    resume: bool,
+) -> WorkflowPlan:
+    """Construct the selected workflow plan without executing numerical code."""
+    selected_mode = _mode(mode)
+    selected_stage = _stage(stage)
+    repo, metadata = resolve_directories(WORKFLOW_NAME, selected_mode.value, repo_dir, run_dir)
+    python = python_executable or sys.executable
+    steps: list[WorkflowStep] = []
+
+    if selected_mode is WorkflowMode.SMOKE:
+        if selected_stage is WorkflowStage.EXTRACT:
+            raise ValueError("smoke mode validates fields, not scientific M1--M5 output")
+        run_name = f"smoke_{RUN_NAME}"
+        config = metadata / f"{run_name}.yaml"
+        if selected_stage in (WorkflowStage.ALL, WorkflowStage.TRAIN):
+            steps.extend(
+                (
+                    WorkflowStep.write_json(
+                        "write_enhanced_smoke_config",
+                        config,
+                        _smoke_config(),
+                        description="write a reduced residual-greedy PINN config",
+                    ),
+                    _training_step(repo, python, run_name, config, resume=False),
+                )
+            )
+        if selected_stage in (WorkflowStage.ALL, WorkflowStage.REPLOT):
+            if selected_stage is WorkflowStage.REPLOT:
+                steps.append(
+                    WorkflowStep.write_json(
+                        "write_enhanced_smoke_config",
+                        config,
+                        _smoke_config(),
+                        description="restore the smoke config metadata",
+                    )
+                )
+            field_root = repo / "outputs" / "pinn" / run_name
+            steps.append(
+                WorkflowStep.command(
+                    "replot_enhanced_smoke_fields",
+                    python_command(
+                        python,
+                        repo,
+                        "replot_repro_from_npz.py",
+                        "--run",
+                        run_name,
+                        "--config",
+                        config,
+                    ),
+                    description="verify that enhanced smoke fields can be replotted",
+                    requires=(
+                        config,
+                        field_root / f"{run_name}_fd.npz",
+                        field_root / f"{run_name}_pinn.npz",
+                    ),
+                    produces=(
+                        field_root / "snapshots.png",
+                        field_root / "abs_diff_snapshots.png",
+                        field_root / "error_heatmap.png",
+                    ),
+                )
+            )
+    else:
+        config = repo / CONFIG_RELATIVE
+        if selected_stage is WorkflowStage.TRAIN or (
+            selected_stage is WorkflowStage.ALL and selected_mode is WorkflowMode.TRAIN
+        ):
+            steps.append(_training_step(repo, python, RUN_NAME, config, resume=resume))
+        if selected_stage in (WorkflowStage.ALL, WorkflowStage.EXTRACT):
+            steps.extend(_extraction_steps(repo, python, config))
+        if selected_stage in (WorkflowStage.ALL, WorkflowStage.REPLOT):
+            steps.extend(_replot_steps(repo, python, config))
+
+    return WorkflowPlan(
+        workflow=WORKFLOW_NAME,
+        mode=selected_mode.value,
+        stage=selected_stage.value,
+        repo_dir=repo,
+        run_dir=metadata,
+        python_executable=python,
+        steps=tuple(steps),
+        contract={
+            "reported_config": CONFIG_RELATIVE.as_posix(),
+            "run_name": RUN_NAME,
+            "potential": "Zerilli",
+            "ell": 2,
+            "sampling": "residual-greedy, fraction 0.3, period 1000",
+            "optimisation": "Adam 10000 then L-BFGS 30000",
+            "qnm_methods": ["M1", "M2", "M3 (ESPRIT K=6)", "M4", "M5"],
+            "report_selector": (
+                "retrospective Leaver-closest value per quantity: M4 frequency "
+                "and M2 damping time in the reported table"
+            ),
+            "reference_use": "post-fit error calculation and report selection only",
+            "qnm_window": [10.0, 50.0],
+            "m4_grid": "16 starts over t0=[10,25], fixed t_end=50",
+            "m5_grid": "10x6 over t0=[10,25], t_end=[30,50]",
+            "observer_xq": 10.0,
+            "final_replot_script": "scripts/replot_forward_plateau.py",
+            "tracked_fd_qnm_source": "outputs/qnm/zerilli_l2_paper",
+            "fd_source_qualification": (
+                "the enhanced and reproduction configs have the same deterministic "
+                "FD problem; the report table cites the tracked reproduction FD JSON"
+            ),
+            "smoke_reportable": False,
+        },
+        notes=(
+            "M1--M5 are fitted without the Leaver value; any retrospective "
+            "selection for report tables is a later reporting operation.",
+            "Reported mode loads field arrays and checkpoints from the selected "
+            "external run directory.",
+        ),
+    )
+
+
+def build_plan(
+    *,
+    mode: str | WorkflowMode = WorkflowMode.REPORTED,
+    stage: str | WorkflowStage = WorkflowStage.ALL,
+    repo_dir: str | os.PathLike[str] | None = None,
+    run_dir: str | os.PathLike[str] | None = None,
+    python_executable: str | None = None,
+    resume: bool = False,
+) -> dict[str, Any]:
+    """Return a JSON-serialisable execution plan.
+
+    The plan records the selected configuration, extraction methods, expected
+    products, and command arguments without launching any numerical program.
+    """
+    return _make_plan(
+        mode=mode,
+        stage=stage,
+        repo_dir=repo_dir,
+        run_dir=run_dir,
+        python_executable=python_executable,
+        resume=resume,
+    ).as_dict()
+
+
+def run(
+    *,
+    mode: str | WorkflowMode = WorkflowMode.REPORTED,
+    stage: str | WorkflowStage = WorkflowStage.ALL,
+    repo_dir: str | os.PathLike[str] | None = None,
+    run_dir: str | os.PathLike[str] | None = None,
+    python_executable: str | None = None,
+    resume: bool = False,
+    dry_run: bool = False,
+    verify_outputs: bool = True,
+) -> dict[str, Any]:
+    """Execute the selected stages and return the run manifest.
+
+    Setting ``dry_run=True`` writes the plan without launching a numerical
+    program. Output verification can be disabled for diagnostic use.
+    """
+    plan = _make_plan(
+        mode=mode,
+        stage=stage,
+        repo_dir=repo_dir,
+        run_dir=run_dir,
+        python_executable=python_executable,
+        resume=resume,
+    )
+    return execute_plan(plan, dry_run=dry_run, verify_outputs=verify_outputs)
+
+
+run_enhanced_pinn = run
+
+
+def main(argv: Sequence[str] | None = None) -> int:
+    """Run the enhanced PINN workflow from command-line arguments."""
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--mode", choices=[item.value for item in WorkflowMode], default="reported")
+    parser.add_argument("--stage", choices=[item.value for item in WorkflowStage], default="all")
+    parser.add_argument("--repo-dir")
+    parser.add_argument("--run-dir")
+    parser.add_argument("--python", dest="python_executable")
+    parser.add_argument("--resume", action="store_true")
+    parser.add_argument("--dry-run", action="store_true")
+    parser.add_argument("--no-verify-outputs", action="store_true")
+    args = parser.parse_args(argv)
+    manifest = run(
+        mode=args.mode,
+        stage=args.stage,
+        repo_dir=args.repo_dir,
+        run_dir=args.run_dir,
+        python_executable=args.python_executable,
+        resume=args.resume,
+        dry_run=args.dry_run,
+        verify_outputs=not args.no_verify_outputs,
+    )
+    print_manifest_summary(manifest)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

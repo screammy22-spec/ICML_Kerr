@@ -1,0 +1,270 @@
+"""Build and validate nested-grid Kerr Teukolsky datasets.
+
+The script configures the angular mode, spatial ladder and finite-difference
+order before invoking :mod:`kerr.src.kerr_dataset`. The reported corpus uses
+``(ell,m)=(4,2)`` with ``N=801`` for evaluation, ``N=401`` and ``N=201`` for
+Richardson extrapolation, and ``N=101`` for the numerical prior. Each data split
+is generated independently from its deterministic Sobol subset and can be
+parallelised across processes.
+
+Examples
+--------
+Generate one split:
+
+    python kerr/scripts/build_kerr_dataset_lscan.py --ell 4 --split train \
+        --out kerr/outputs/phase_c_l4/dataset_train.npz --workers 32
+
+Validate all splits in the output directory:
+
+    python kerr/scripts/build_kerr_dataset_lscan.py --ell 4 --verify-corpus \
+        --out kerr/outputs/phase_c_l4/dataset_train.npz
+"""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+import time
+
+_THIS = os.path.dirname(os.path.abspath(__file__))
+_ROOT = os.path.abspath(os.path.join(_THIS, "..", ".."))
+if _ROOT not in sys.path:
+    sys.path.insert(0, _ROOT)
+
+import numpy as np
+
+import kerr.src.kerr_dataset as kd
+from kerr.src.kerr_dataset import (
+    SPLIT_SIZES, COARSE_N, FINE_N, T_STORE, DT_STORE,
+    generate_split, params_for_split, save_dataset, load_dataset,
+)
+
+
+def set_ell(ell: int, m: int = 2) -> None:
+    """Set the angular indices used by subsequent dataset evolutions.
+
+    :mod:`kerr.src.kerr_dataset` reads ``ELL`` and ``MM`` from module-level
+    state. Values are therefore assigned before worker processes are created.
+    """
+    kd.ELL = int(ell)
+    kd.MM = int(m)
+
+
+def set_grids(coarse_n: dict) -> None:
+    """Configure the coarse spatial grids used by dataset generation.
+
+    Each requested grid must nest within the ``N=801`` fine grid, i.e.
+    ``(FINE_N-1)`` must be divisible by ``(N-1)``. Configuration occurs before
+    worker processes are created so all evolutions use the same ladder.
+    """
+    for k, Nk in coarse_n.items():
+        if (FINE_N - 1) % (int(Nk) - 1) != 0:
+            raise ValueError(
+                f"grid k={k} N={Nk} does not nest in fine N={FINE_N}: "
+                f"(801-1) % ({int(Nk)}-1) != 0")
+    kd.COARSE_N = {int(k): int(v) for k, v in coarse_n.items()}
+
+
+def _parse_coarse_n(spec: str) -> dict:
+    """Parse a comma-separated mapping from grid key to point count."""
+    out = {}
+    for tok in spec.split(","):
+        k, n = tok.split(":")
+        out[int(k)] = int(n)
+    return out
+
+
+def set_grid_order(grid_order: dict) -> None:
+    """Configure the finite-difference order for each spatial grid.
+
+    Keys identify the fine grid (``1``) or a coarse-grid refinement factor;
+    values must be either second or fourth order. The mapping is assigned before
+    worker processes are created.
+    """
+    for k, o in grid_order.items():
+        if int(o) not in (2, 4):
+            raise ValueError(f"grid order for k={k} must be 2 or 4, got {o}")
+    kd.GRID_ORDER = {int(k): int(v) for k, v in grid_order.items()}
+
+
+def _parse_grid_order(spec: str) -> dict:
+    """Parse a comma-separated mapping from grid key to spatial order."""
+    out = {}
+    for tok in spec.split(","):
+        k, o = tok.split(":")
+        out[int(k)] = int(o)
+    return out
+
+
+def verify_corpus(out_dir: str, ell: int) -> bool:
+    """Validate all corpus splits and write a machine-readable manifest.
+
+    Validation covers array shapes, finite values, parameter reconstruction,
+    metadata, coordinate consistency and disjoint split membership. The
+    function returns ``True`` only if every check succeeds.
+    """
+    print(f"=== L-scan corpus verification (ell={ell}) ===")
+    ks = sorted(kd.COARSE_N)
+    tags = ["fine"] + [f"k{k}" for k in ks]
+    expect_N = {"fine": FINE_N, **{f"k{k}": kd.COARSE_N[k] for k in ks}}
+    ok = True
+    P_by_split = {}
+    manifest = {"ell": ell, "splits": {}}
+    ntau_ref = None
+
+    def int_map(value):
+        """Normalise JSON-derived mapping keys and values to integers."""
+
+        return {int(k): int(v) for k, v in dict(value or {}).items()}
+
+    for split in SPLIT_SIZES:
+        path = os.path.join(out_dir, f"dataset_{split}.npz")
+        if not os.path.isfile(path):
+            print(f"  {split}: MISSING ({path})  FAIL"); ok = False; continue
+        sp, arrays, grids, meta = load_dataset(path)
+        ntau = int(grids.tau.size); n = int(arrays["P"].shape[0])
+        finite = True; shapes_ok = True
+        for tag in tags:
+            re = arrays.get(f"psi_{tag}_re"); im = arrays.get(f"psi_{tag}_im")
+            if re is None or im is None:
+                finite = False; shapes_ok = False
+                continue
+            finite = finite and bool(np.all(np.isfinite(re)) and np.all(np.isfinite(im)))
+            shapes_ok = shapes_ok and (re.shape == (n, ntau, expect_N[tag]) and im.shape == re.shape)
+        qfin = bool("qnm" in arrays and np.all(np.isfinite(arrays["qnm"])))
+        n_ok = (n == SPLIT_SIZES[split])
+        if ntau_ref is None:
+            ntau_ref = ntau
+        axes_ok = (ntau == ntau_ref)
+        expected_params = params_for_split(split, seed=0)
+        expected_stored_params = expected_params.astype(np.float32)
+        params_ok = bool(
+            arrays["P"].shape == expected_stored_params.shape
+            and arrays["P"].dtype == expected_stored_params.dtype
+            and np.array_equal(arrays["P"], expected_stored_params)
+        )
+        metadata_ok = bool(
+            sp == split
+            and meta.get("split") == split
+            and int(meta.get("n", -1)) == SPLIT_SIZES[split]
+            and int(meta.get("seed", -1)) == 0
+            and int(meta.get("ell", -1)) == ell
+            and int(meta.get("m", -1)) == 2
+            and [int(k) for k in meta.get("ks", [])] == ks
+            and int(meta.get("fine_N", -1)) == FINE_N
+            and int_map(meta.get("coarse_N")) == {k: kd.COARSE_N[k] for k in ks}
+            and int_map(meta.get("grid_order"))
+            == {k: kd.GRID_ORDER.get(k, 2) for k in (1, *ks)}
+            and np.isclose(float(meta.get("t_store", np.nan)), T_STORE)
+            and np.isclose(float(meta.get("dt_store", np.nan)), DT_STORE)
+            and set(grids.sigma) == {1, *ks}
+            and all(grids.sigma[k].size == expect_N["fine" if k == 1 else f"k{k}"]
+                    for k in (1, *ks))
+        )
+        P_by_split[split] = np.asarray(arrays["P"], dtype=np.float64).copy()
+        good = bool(
+            finite and shapes_ok and qfin and n_ok and axes_ok and params_ok and metadata_ok
+        )
+        ok = ok and good
+        manifest["splits"][split] = dict(
+            n=n, expected_n=SPLIT_SIZES[split], ntau=ntau, finite=finite,
+            shapes_ok=shapes_ok, qnm_finite=qfin, params_match=params_ok,
+            metadata_match=metadata_ok,
+            a_min=float(arrays["P"][:, 0].min()), a_max=float(arrays["P"][:, 0].max()),
+            mw_min=float(arrays["qnm"][:, 0].min()), mw_max=float(arrays["qnm"][:, 0].max()),
+            size_mb=round(os.path.getsize(path) / 1e6, 1),
+        )
+        print(f"  {split:5s}: n={n}/{SPLIT_SIZES[split]} ntau={ntau} finite={finite} "
+              f"shapes_ok={shapes_ok} qnm_finite={qfin} params={params_ok} "
+              f"metadata={metadata_ok} {'PASS' if good else 'FAIL'}")
+        del arrays
+    disjoint = True
+    names = list(P_by_split)
+    for i in range(len(names)):
+        for j in range(i + 1, len(names)):
+            A = {tuple(np.round(r, 10)) for r in P_by_split[names[i]]}
+            B = {tuple(np.round(r, 10)) for r in P_by_split[names[j]]}
+            if A & B:
+                disjoint = False
+                print(f"  OVERLAP {names[i]}/{names[j]}: {len(A & B)} shared  FAIL")
+    ok = ok and disjoint
+    manifest["disjoint_splits"] = disjoint
+    man_path = os.path.join(out_dir, "corpus_manifest.json")
+    os.makedirs(out_dir, exist_ok=True)
+    with open(man_path, "w") as fh:
+        json.dump(manifest, fh, indent=2, sort_keys=True)
+    print(f"  manifest -> {man_path}")
+    print(f"=== verification {'PASS' if ok else 'FAIL'} ===")
+    return ok
+
+
+def main() -> None:
+    """Parse command-line options and build or validate a corpus split."""
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--ell", type=int, default=4)
+    ap.add_argument("--m", type=int, default=2)
+    ap.add_argument("--split", choices=list(SPLIT_SIZES), default="train")
+    ap.add_argument("--n", type=int, default=None)
+    ap.add_argument("--seed", type=int, default=0)
+    ap.add_argument("--ks", type=int, nargs="+", default=[2, 4])
+    ap.add_argument("--coarse-n", type=str, default=None,
+                    help="override coarse grid sizes, e.g. '2:201,4:101' (the "
+                         "coarser ell=4 ladder with QNM headroom). Must nest in "
+                         "fine N=801. Default keeps the module's {2:401,4:201}.")
+    ap.add_argument("--grid-order", type=str, default=None,
+                    help="per-grid FD order map 'k:order', e.g. '1:4,2:4,4:4,8:2' "
+                         "(fine + Richardson rungs at 4th order, coarse prior at "
+                         "2nd order). Unset grids default to order 2.")
+    ap.add_argument("--out", type=str, required=True)
+    ap.add_argument("--workers", type=int, default=1)
+    ap.add_argument("--smoke", action="store_true")
+    ap.add_argument("--verify-corpus", action="store_true")
+    args = ap.parse_args()
+
+    set_ell(args.ell, args.m)
+    if args.coarse_n:
+        set_grids(_parse_coarse_n(args.coarse_n))
+    if args.grid_order:
+        set_grid_order(_parse_grid_order(args.grid_order))
+    print(f"[L-SCAN] ELL={kd.ELL} MM={kd.MM}  COARSE_N={kd.COARSE_N}  "
+          f"GRID_ORDER={kd.GRID_ORDER or '{all:2}'}  "
+          f"(kerr_dataset module globals set)")
+
+    if args.verify_corpus:
+        ok = verify_corpus(os.path.dirname(args.out) or ".", args.ell)
+        sys.exit(0 if ok else 1)
+
+    n = args.n
+    t_store, dt_store = T_STORE, DT_STORE
+    if args.smoke:
+        n = n or 4
+        t_store, dt_store = 60.0, 0.5
+
+    params = params_for_split(args.split, seed=args.seed, n=n)
+    print(f"=== build (ell={args.ell}): split={args.split} n={len(params)} "
+          f"ks={args.ks} t_store={t_store} dt_store={dt_store} workers={args.workers} ===")
+    print(f"    grids: fine N={FINE_N}, coarse "
+          f"{', '.join(f'k{k}->N={kd.COARSE_N[k]}' for k in args.ks)}")
+    t0 = time.time()
+    arrays, grids = generate_split(
+        params, ks=tuple(args.ks), t_store=t_store, dt_store=dt_store,
+        progress_prefix=f"l{args.ell}-{args.split}", workers=args.workers)
+    elapsed = time.time() - t0
+
+    meta = dict(
+        split=args.split, n=len(params), seed=args.seed, ks=list(args.ks),
+        ell=args.ell, m=args.m,
+        t_store=t_store, dt_store=dt_store, ntau=int(grids.tau.size),
+        fine_N=FINE_N, coarse_N={k: kd.COARSE_N[k] for k in args.ks},
+        grid_order={k: kd.GRID_ORDER.get(k, 2) for k in (1, *args.ks)},
+        spin_range=(0.0, 0.95), r0_range=(8.0, 11.0), w_range=(1.0, 1.5),
+        amp_fixed=1.0, workers=args.workers, elapsed_s=elapsed,
+    )
+    save_dataset(args.out, args.split, arrays, grids, meta)
+    print(f"    wrote {args.out}  ({os.path.getsize(args.out)/1e6:.1f} MB)  in {elapsed:.1f}s")
+    print(f"    manifest: {json.dumps(meta)}")
+
+
+if __name__ == "__main__":
+    main()
