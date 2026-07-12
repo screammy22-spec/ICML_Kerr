@@ -29,10 +29,10 @@ environment, hardware, outputs and stage timings for each run.
 
 The supported route for running a complete model is one of the four notebooks
 in `notebooks/`. They are designed for a **high-memory CUDA environment**, with
-Colab A100 High-RAM or a G4-class runtime recommended for full training. The
-notebooks install the required software, call the versioned workflow package
-and collect the generated fields, checkpoints, metrics, figures and run
-manifest.
+the preferred accelerator depending on the workflow: use **A100 High-RAM for
+the two PINN notebooks** and **G4 for the two hFNO notebooks**. The notebooks
+install the required software, call the versioned workflow package and collect
+the generated fields, checkpoints, metrics, figures and run manifest.
 
 Use the local command-line interface for inspecting workflows, verifying the
 supplied results and running structural tests. Full model training is not
@@ -60,23 +60,53 @@ Open the required notebook from the table above, then choose **Open in Colab**.
 The four notebooks are numbered in the recommended reading order, but they are
 independent workflows and do not need to be run sequentially.
 
-### 2. Select a high-memory GPU runtime
+### 2. Select the workflow-specific GPU runtime
 
-For full training in Colab, prefer an **A100 GPU with the High-RAM runtime
-shape**. Where available outside Colab, a **G4-class high-memory CUDA
-environment** is also suitable. In Colab, select:
+The preferred full-training runtime is different for the PINN and hFNO
+workflows. Select the accelerator for the notebook being run:
+
+| Notebook | Workflow | Preferred full-training runtime |
+|---|---|---|
+| `01_pinn_reproduction.ipynb` | PINN reproduction | **A100 GPU with High-RAM enabled** |
+| `02_enhanced_pinn.ipynb` | Enhanced Zerilli PINN | **A100 GPU with High-RAM enabled** |
+| `03_schwarzschild_hfno.ipynb` | Schwarzschild hFNO | **G4 GPU** |
+| `04_kerr_hfno.ipynb` | Kerr hFNO | **G4 GPU** |
+
+For the PINN reproduction and enhanced Zerilli notebooks, select:
 
 ```text
 Runtime > Change runtime type > Hardware accelerator > GPU > A100
 ```
 
-The full workflows are configured for CUDA. The PINNs use float64 automatic
-differentiation and long L-BFGS phases. The hFNOs operate on full space-time
-tensors. The Kerr workflow is the most demanding and its batch-8 configuration
-may exceed 40 GiB on some GPU tiers. The notebook prints the detected GPU and
-memory before training and warns when the full Kerr configuration may not fit.
-Smoke mode uses reduced workloads and can be run on a smaller compatible CUDA
-GPU, but it does not validate full-training memory capacity.
+Then enable **High-RAM** and click **Save**. For either hFNO notebook, use the
+same dialog but select **G4 GPU** instead.
+
+<p align="center">
+  <img src="docs/images/colab/select-runtime.png"
+       alt="Google Colab runtime settings with A100 GPU and High-RAM selected"
+       width="900">
+</p>
+<p align="center">
+  <em>Preferred PINN configuration: select A100 GPU, enable High-RAM, retain
+  the latest runtime version and click Save. For either hFNO, select G4 GPU
+  instead.</em>
+</p>
+
+> **Important:** Do not use one accelerator choice for all four workflows. The
+> PINN workloads are best suited to A100 High-RAM, whereas the two hFNO
+> workloads are best suited to G4. In the observed runs, selecting the wrong
+> runtime made training at least three to four times slower; an hFNO run on
+> A100 can take more than eight hours.
+
+All full workflows require CUDA. The PINNs use float64 automatic
+differentiation and long L-BFGS phases, which favour A100 High-RAM. The hFNOs
+operate on full space-time tensors and are configured for the G4 high-memory
+runtime. The Kerr workflow is the most memory-intensive and its batch-8
+configuration may exceed 40 GiB on smaller GPU tiers. The notebook prints the
+detected GPU and memory before training and warns when the full configuration
+may not fit. Smoke mode uses reduced workloads and can run on a smaller
+compatible CUDA GPU, but it does not validate full-training runtime or memory
+capacity.
 
 Do not continue with a full `train` run if the notebook reports that CUDA is
 unavailable.
@@ -105,14 +135,29 @@ DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
 | `SAVE_TO_DRIVE` | Copies completed run outputs to the current Google account's Drive | `True` for long runs |
 | `DRIVE_EXPORT_ROOT` | Parent directory for optional exported run outputs | Keep the supplied path or choose another Drive folder |
 
-The repository is private. In Colab, open **Secrets**, add a rotated GitLab
-token as `GITLAB_TOKEN`, enable notebook access to that secret, and ensure the
-token's GitLab user has `read_repository` access to the project. The notebook
-uses the secret only for Git operations and never writes it to the clone URL or
-repository. The submission notebooks intentionally check out `main`, and each
-workflow manifest records the exact resolved commit SHA.
+### 4. Give the notebook access to the private repository
 
-### 4. Run the notebook from top to bottom
+The repository is private. In Colab, open **Secrets** using the key icon in the
+left sidebar, select **Add new secret**, and set the name exactly to
+`GITLAB_TOKEN`. Paste a rotated GitLab token as the value, enable **Notebook
+access**, and ensure the token's GitLab user has `read_repository` access to
+the project.
+
+<p align="center">
+  <img src="docs/images/colab/configure-gitlab-secret.png"
+       alt="Google Colab Secrets panel with GITLAB_TOKEN and notebook access enabled"
+       width="900">
+</p>
+<p align="center">
+  <em>Add the token under the exact name GITLAB_TOKEN and enable Notebook
+  access. Keep the token value hidden.</em>
+</p>
+
+The notebook uses the secret only for Git operations and never writes it to the
+clone URL or repository. The submission notebooks intentionally check out
+`main`, and each workflow manifest records the exact resolved commit SHA.
+
+### 5. Run the notebook from top to bottom
 
 Use **Runtime > Run all**. The notebook will:
 
@@ -130,7 +175,7 @@ The repository clone and generated files under `/content` are temporary. Set
 `MOUNT_GOOGLE_DRIVE=True` and `SAVE_TO_DRIVE=True` if the completed run should
 be copied to the current Google account's Drive before the runtime is closed.
 
-### 5. Confirm successful completion
+### 6. Confirm successful completion
 
 A complete run should print:
 
@@ -142,6 +187,57 @@ It should also produce a workflow manifest with no missing declared outputs.
 The manifest records the exact Git revision, configuration, commands,
 environment, hardware and per-stage elapsed time. Workflow-specific output
 paths and success checks are listed in [PIPELINES.md](docs/PIPELINES.md).
+
+### 7. Locate the exported outputs
+
+When `SAVE_TO_DRIVE=True`, the final notebook cell creates a new
+UTC-timestamped directory below `DRIVE_EXPORT_ROOT`. Existing exports are never
+overwritten. A full reproduction export uses the following layout:
+
+```text
+QNM_submission_runs/
+└── pinn/
+    └── <UTC timestamp>/
+        ├── outputs/
+        │   ├── pinn/
+        │   │   ├── zerilli_l2_paper/
+        │   │   └── regge_wheeler_l2_paper/
+        │   ├── qnm/
+        │   ├── fd/
+        │   └── background/
+        └── run_metadata/
+```
+
+The two `outputs/pinn/` directories contain the field snapshots, error maps,
+ringdown plots, loss histories, metrics and saved numerical fields generated by
+the reproduction workflow. Other notebooks export their own workflow products
+under their configured export group and a separate timestamped directory.
+
+<details>
+<summary><strong>Example Zerilli output folder</strong></summary>
+
+Path below the timestamped export:
+`outputs/pinn/zerilli_l2_paper/`
+
+<p align="center">
+  <img src="docs/images/colab/reproduction-zerilli-outputs.png"
+       alt="Google Drive folder containing exported Zerilli reproduction results"
+       width="1000">
+</p>
+</details>
+
+<details>
+<summary><strong>Example Regge-Wheeler output folder</strong></summary>
+
+Path below the timestamped export:
+`outputs/pinn/regge_wheeler_l2_paper/`
+
+<p align="center">
+  <img src="docs/images/colab/reproduction-regge-wheeler-outputs.png"
+       alt="Google Drive folder containing exported Regge-Wheeler reproduction results"
+       width="1000">
+</p>
+</details>
 
 ## Execution modes
 
