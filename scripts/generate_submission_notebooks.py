@@ -135,7 +135,10 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
                 askpass_path.unlink(missing_ok=True)
                 git_environment.pop("GITLAB_TOKEN", None)
                 del gitlab_token
-            subprocess.run(["git", "checkout", "--detach", REVISION], cwd=REPO_DIR, check=True)
+            checkout_target = f"origin/{REVISION}" if REVISION == "main" else REVISION
+            subprocess.run(
+                ["git", "checkout", "--detach", checkout_target], cwd=REPO_DIR, check=True
+            )
             commit = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=REPO_DIR, text=True
             ).strip()
@@ -152,6 +155,12 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
                 [sys.executable, "-m", "pip", "install", "-q", "--no-deps", "-e", "."],
                 check=True,
             )
+            repository_source = str(REPO_DIR / "src")
+            if repository_source not in sys.path:
+                sys.path.insert(0, repository_source)
+            import qnm_ringdown
+
+            print("Package:", qnm_ringdown.__file__)
             print(f"Checked out {commit}")
             """
         ),
