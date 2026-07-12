@@ -330,10 +330,23 @@ listed in [FIGURE_MAP.md](docs/FIGURE_MAP.md).
 
 ## Declaration on the use of generative AI
 
-GitHub Copilot and OpenAI's ChatGPT/Codex tools were used as assistive tools for
-code completion, debugging, code organisation, plotting suggestions,
-literature discovery, the drafting and revision of comments, docstrings and
-repository documentation, and editorial feedback on report prose.
+GitHub Copilot and OpenAI's ChatGPT/Codex tools were used as assistive tools
+during the preparation of this project. Representative uses included:
+
+- suggesting boilerplate for command-line argument parsing and file-path
+  handling;
+- proposing minor refactors to reduce duplication between the Schwarzschild
+  and Kerr workflow modules;
+- helping interpret an unfamiliar stack trace during debugging of a failed
+  subprocess call;
+- drafting initial docstrings and code comments, later edited for accuracy;
+- suggesting phrasing for repository documentation, which was revised to
+  match the implemented behaviour;
+- proposing plotting-style choices, such as colour maps and legend layout,
+  for figure consistency;
+- locating standard notation used in prior quasinormal-mode literature for
+  cross-checking symbol consistency;
+- providing editorial feedback on report prose.
 
 All incorporated suggestions were reviewed by the author and revised where
 necessary. Code changes were inspected and tested where applicable, citations

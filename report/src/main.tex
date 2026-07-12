@@ -116,7 +116,7 @@ University of Cambridge
 \vspace{0.8cm}
 
 11 July 2026\\[0.35cm]
-\textbf{Word count: 6,921}
+\textbf{Word count: 6,924}
 
 \end{titlepage}
 
@@ -526,9 +526,8 @@ The principal remaining limitation is the low-amplitude Kerr
 ringdown, for which the median damping-time error against Leaver is
 $1.52\%$. Late-time-sensitive training, broader harmonic and
 initial-data coverage, and end-to-end timing and likelihood studies
-are therefore the next priorities. Together, the hFNOs provide
-accurate ringdown fields across the tested parameter spaces using one
-reduced-resolution numerical evolution per configuration.
+are therefore the next priorities. Together, the hFNOs provide computationally cheap and
+accurate ringdown fields across the different black-hole parameter spaces.
 
 % =====================================================================
 \section*{Code and data availability}
@@ -629,19 +628,34 @@ QNM window
 \addcontentsline{toc}{section}{Declaration on the use of generative AI}
 
 GitHub Copilot and OpenAI's ChatGPT/Codex tools were used as
-assistive tools during the preparation of this project. Their use
-included code completion, debugging, code-organisation and plotting
-suggestions, literature discovery, the drafting and revision of
-comments, docstrings and repository documentation, and editorial
-feedback on report prose.
+assistive tools during the preparation of this project. Representative
+uses included:
 
-All incorporated suggestions were reviewed by the author and revised
+\begin{itemize}
+  \item suggesting boilerplate for command-line argument parsing and
+        file-path handling;
+  \item proposing minor refactors to reduce duplication between the
+        Schwarzschild and Kerr workflow modules;
+  \item helping interpret an unfamiliar stack trace during debugging
+        of a failed subprocess call;
+  \item drafting initial docstrings and code comments, later edited
+        for accuracy;
+  \item suggesting phrasing for repository documentation, which was
+        revised to match the implemented behaviour;
+  \item proposing plotting-style choices, such as colour maps and
+        legend layout, for figure consistency;
+  \item locating standard notation used in prior quasinormal-mode
+        literature for cross-checking symbol consistency;
+  \item providing editorial feedback on report prose.
+\end{itemize}
+
+All incorporated suggestions were reviewed by myself and revised
 where necessary. Code changes were inspected and tested where
 applicable, citations and scientific statements were checked against
 primary sources, and numerical statements were checked against the
 documented project outputs. These tools were not treated as sources of
-numerical results or scientific evidence. The author made all final
-methodological, analytical and editorial decisions and takes full
+numerical results or scientific evidence. I made all final
+methodological, analytical and editorial decisions and take full
 responsibility for the code, results and report.
 
 \end{document}
