@@ -1,8 +1,8 @@
-# Hybrid Fourier Neural Operators for Black-Hole Ringdown
+# Hybrid Fourier Neural Operators for Black-Hole Ringdown Modelling and Quasinormal-Mode Extraction
 
 This repository contains the code, configurations, numerical results and report
-for the dissertation *Hybrid Fourier Neural Operators for Time-Domain
-Black-Hole Perturbations and Quasinormal Mode Extraction*.
+for the dissertation *Hybrid Fourier Neural Operators for Black-Hole Ringdown
+Modelling and Quasinormal-Mode Extraction*.
 
 [report](report/report.pdf) | [executive summary](report/executive_summary.pdf) | [numerical pipelines](docs/PIPELINES.md) | [figure map](docs/FIGURE_MAP.md)
 
@@ -56,9 +56,11 @@ configurations from this repository.
 
 ### 1. Open the notebook
 
-Open the required notebook from the table above, then choose **Open in Colab**.
-The four notebooks are numbered in the recommended reading order, but they are
-independent workflows and do not need to be run sequentially.
+Open the required notebook from the table above and download the raw `.ipynb`
+file. In Google Colab, select **File > Upload notebook**, then upload the
+downloaded file. The four notebooks are numbered in the recommended reading
+order, but they are independent workflows and do not need to be run
+sequentially.
 
 ### 2. Select the workflow-specific GPU runtime
 
