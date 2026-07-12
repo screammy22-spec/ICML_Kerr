@@ -29,7 +29,10 @@ in Appendix~\ref{app:supp}.
 \caption{Principal field and QNM results. Configuration-set rows
 report median QNM errors; the Schwarzschild field error is a mean and
 the Kerr field error a median. Kerr relative $L^2$ error is reported
-without RMSD because each complex field is rescaled per configuration.}
+without RMSD because each complex field is rescaled per configuration. 'Canonical'
+indicates the Schwarzschild $\ell=2$ configuration with
+initial data $A_0=1$, $x_0=4\,M$, $\sigma_0=5\,M$, and observer at
+$x_q=10\,M$.}
 \label{tab:results-summary}
 \footnotesize
 \setlength{\tabcolsep}{1pt}
@@ -188,7 +191,7 @@ residual-greedy sampling (Sec.~\ref{sec:fwd-pinn}). Unlike the
 reconstructed waveforms shown by \citet{Patel2024pinn} and in our
 reproduction ringdown plots (Fig.~\ref{fig:repro-ringdown}), here we
 plot only the PINN's learned waveform directly, without any post-hoc
-waveform reconstruction, for clarity.
+waveform reconstruction. This is for better visual clarity.
 
 \begin{figure}[!htbp]
 \centering
@@ -411,7 +414,7 @@ M5 & $0.250$ & $1.37$ & $0.138$ & $1.09$ \\
 
 We evaluate the Kerr hFNO for the $(4,2,0)$ radial Teukolsky evolution
 on an independent set of $128$ configurations spanning
-$a/M\in[0,0.95]$. Field errors use the $N=801$ fine radial reference,
+$a/M\in[0,0.95]$.\footnote{Loss plots unavailable due to CSD3 outage.} Field errors use the $N=801$ fine radial reference,
 and QNM errors are measured against Leaver from the waveform at
 $\scri$.
 

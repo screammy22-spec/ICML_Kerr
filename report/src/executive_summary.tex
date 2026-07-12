@@ -1,7 +1,7 @@
 % Executive Summary — separate deliverable (max 1,000 words per handbook).
 % Standalone document; compile with pdflatex executive_summary.tex
 \documentclass[10pt,a4paper,twocolumn]{article}
-\usepackage[margin=2.0cm,columnsep=0.8cm]{geometry}
+\usepackage[margin=1.3cm,top=0.9cm,columnsep=0.7cm]{geometry}
 \usepackage[T1]{fontenc}
 \usepackage[utf8]{inputenc}
 \usepackage{lmodern}
@@ -9,6 +9,8 @@
 \usepackage{graphicx}
 \usepackage{amsmath}
 \usepackage{float}
+\usepackage{booktabs}
+\usepackage{comment}
 \usepackage[font=footnotesize,labelfont=bf]{caption}
 \setlength{\intextsep}{4pt plus 1pt minus 1pt}
 \setlength{\abovecaptionskip}{3pt}
@@ -16,95 +18,141 @@
 \titleformat{\section}{\normalsize\bfseries}{}{0pt}{}
 \titlespacing{\section}{0pt}{0.9em}{0.35em}
 
-\title{\large\bfseries HYBRID FOURIER NEURAL OPERATORS FOR TIME-DOMAIN
-BLACK-HOLE PERTURBATIONS AND QUASINORMAL MODE EXTRACTION\\[0.3em]
-\normalfont\normalsize\scshape Executive Summary}
+\title{\large\bfseries HYBRID FOURIER NEURAL OPERATORS FOR BLACK-HOLE RINGDOWN MODELLING AND
+QUASINORMAL MODE EXTRACTION}
 \author{\small Jonathan Chung \quad$|$\quad MPhil Data Intensive Science
 \quad$|$\quad University of Cambridge}
 \date{}
+
+\makeatletter
+\renewcommand{\@maketitle}{%
+  \begin{center}
+  \@title \par
+  \vskip 0.4em
+  \@author \par
+  \end{center}
+  \vskip 0.25em
+}
+\makeatother
 
 \begin{document}
 \raggedbottom
 \maketitle
 
-\section{Motivation \& Scientific Justification}
+\section{Motivation}
 
-A perturbed black hole settles by emitting a ringdown signal composed
+A perturbed black-hole settles by emitting a gravitational-wave ringdown signal composed
 of damped oscillations, the quasinormal modes (QNMs). For each mode of
-a Kerr black hole, general relativity fixes the frequency and damping
-time through the remnant mass and spin [1,2]. Measuring these tones in
-gravitational-wave data tests whether the remnant is consistent with
-the Kerr prediction, an observational programme opened by the
+a Kerr black-hole, general relativity predicts the frequency and damping
+time through the black-hole mass and spin [1,2]. Extracting these modes from
+gravitational-wave data tests whether the black hole is consistent with
+the Kerr prediction --- the black-hole spectroscopy programme opened by the
 ringdown analysis of GW150914 [3]. Reliable spectroscopy requires an
 accurate time-domain waveform and a fit interval in which the QNM
 model is valid [4].
 
-Physics-informed neural networks (PINNs) approximate differential
-equations by minimising their governing-equation, initial-data and
-boundary residuals. Patel et al. [5] solve the Regge--Wheeler and
-Zerilli equations in the time domain, but report relative $L^2$ field
-errors of $23.59\%$ and $28.06\%$, respectively, and select one fit
-window manually. We first reproduce and improve this calculation. We
-then introduce separately trained Schwarzschild and Kerr hybrid
-Fourier neural operators (hFNOs) that correct reduced-resolution
-numerical solutions across black-hole and initial-data parameter sets.
-At inference, each new configuration only requires one reduced-resolution
-numerical-prior evolution, interpolation to the output grid and one
-FNO forward pass, without per-configuration neural-network retraining.
+High-resolution numerical solutions of the governing partial differential equations can model ringdowns accurately, but can become computationally costly when
+they must be repeated over many black-hole and initial-data configurations.
+Physics-informed neural networks (PINNs) offer one alternative by representing
+a single solution with a neural network constrained by the differential
+equation. Patel et al. applied this approach to the Schwarzschild
+Regge--Wheeler and Zerilli equations, reporting relative field errors of
+$23.59\%$ and $28.06\%$ \cite{patel24}. However, a forward PINN also does not generalise across
+configurations and must be retrained when the initial data or physical parameters change.
+We therefore develop hybrid Fourier neural operators (hFNOs) that can generalise across
+a range of black-hole parameters and approach fine solve accuracy at a fraction of the computational cost during inference.
 
 \section{Methodology}
 
-The reproduction uses Patel et al.'s network architecture, loss
-weights and optimiser schedule. The enhanced PINN extends the L-BFGS
-optimisation and applies residual-greedy sampling, which places
-additional training points where the differential-equation residual
-is largest.
+We first reproduce Patel et al.'s results using their network architecture, loss
+weights and optimiser schedule. We also extended the L-BFGS
+optimisation and applied residual-greedy sampling, which resamples collocation points
+where the differential-equation residual is largest.
 
-The Schwarzschild hFNO combines a reduced-resolution
-finite-difference solution with a learned correction. Two coarse
-solutions, computed with grid factors $k=2$ and $k=4$, are combined by
-Richardson extrapolation to estimate the field that would be obtained
-at higher resolution [6]. The difference between this estimate and
-the upsampled $k=4$ field defines the correction learned during
-training. The fine finite-difference field is reserved for evaluation
-and does not enter the training loss.
+We then introduced Fourier neural operators (hFNOs) that correct reduced-resolution
+numerical solutions across black-hole and initial-data parameter sets.
+The central idea is to retain a reduced-resolution numerical evolution
+as a \emph{numerical prior}. That evolution already carries the characteristic
+propagation, potential scattering and boundary treatment of the perturbation
+equation. A Fourier neural operator then learns only the systematic field
+correction caused by under-resolution, reducing the required network size and computational cost.
 
-At inference, the reconstruction is
 \begin{equation}
 	\Phi^{\mathrm{hyb}}(x,t)
 	= \mathcal U\Phi^{\mathrm c}(x,t)
 	+ g(x,t)\,\mathcal H_\theta(X)(x,t).
 	\label{eq:es-hfno}
 \end{equation}
-Here $\mathcal U\Phi^{\mathrm c}$ is the numerical prior obtained by
-interpolating the $k=4$ field to the output grid,
-$\mathcal H_\theta$ is the FNO correction [7--9], and $g$
-concentrates that correction where the numerical prior varies most
-rapidly. The training-only $k=2$ solve and Richardson construction are
-absent at inference. Each new configuration therefore only requires one coarse
-$k=4$ numerical evolution, interpolation and one FNO forward pass.
-Coarsening space and time by four reduces the finite-difference
-point-update count to approximately one-sixteenth of the fine
-evolution, dramatically reducing computational costs at inference.
 
-The Kerr hFNO applies the same numerical-prior-plus-correction
-principle to a radial Teukolsky evolution of the $(4,2,0)$ mode on a
+Training targets are constructed without fine-grid fields. For Schwarzschild,
+two reduced-resolution evolutions are combined by Richardson extrapolation
+\cite{richardson11}; their extrapolated field minus the interpolated coarser
+solution defines the correction target. A deterministic gradient gate focuses
+the learned correction on the wavefronts where the numerical prior is least
+accurate. Once trained, the hFNO evaluates a new configuration using one
+reduced-resolution evolution, interpolation to the output grid and one neural
+operator forward pass. No configuration-specific neural optimisation or
+Richardson pair is required at inference.
+
+The Kerr hFNO applies the same numerical-prior-plus-correction idea
+to a radial Teukolsky evolution of the $(4,2,0)$ mode on a
 horizon-penetrating hyperboloidal domain [10,11]. Its correction is
-learned from independently evolved lower-resolution fields and is
-left ungated to preserve the low-amplitude signal at future null
-infinity. The angular separation constant is fixed at the
-corresponding Leaver frequency, so the recovered frequency measures
-reconstruction of the prescribed radial mode rather than an
-independent spectral prediction. QNMs are extracted using several
-real and complex estimators over scanned fit windows, with the
-complete estimator dependence reported in the main report.
+learned from independently evolved lower-resolution fields, refining
+the coarse numerical prior while preserving the weak late-time signal
+at future null infinity. The angular separation constant is fixed at
+the corresponding Leaver frequency, so the recovered frequency
+evaluates reconstruction of the prescribed radial mode rather than an
+independent spectral prediction. QNMs are then extracted using several
+real and complex estimators over scanned fit windows.
 
-\section{Key Findings}
+
+\section{Key Results}
+
+\begin{table*}[t]
+\centering
+\small
+\setlength{\tabcolsep}{6pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{@{}llllr@{}}
+\toprule
+Calculation & Evaluation & Numerical-prior error & hFNO/PINN error
+  & QNM frequency error \\
+\midrule
+Zerilli reproduction & canonical & --- & $2.61\%$ & $1.04\%$ \\
+Regge--Wheeler reproduction & canonical & --- & $2.67\%$ & $0.56\%$ \\
+Enhanced Zerilli PINN & canonical & --- & $0.58\%$ & $0.029\%$ \\
+Schwarzschild hFNO & $100$ configurations & $13.39\%$ (mean) & $1.85\%$ (mean) & $0.152\%$ (median) \\
+Kerr hFNO & $128$ configurations & $59.5\%$ (median) & $0.78\%$ (median) & $0.33\%$ (median) \\
+\bottomrule
+\end{tabular}
+\caption{Relative $L^2$ field errors against the corresponding fine
+numerical references and fundamental-frequency errors against Leaver.
+'Canonical' indicates the Schwarzschild $\ell=2$ configuration with
+initial data $A_0=1$, $x_0=4\,M$, $\sigma_0=5\,M$, and observer at
+$x_q=10\,M$.}
+\end{table*}
+
+\vspace{0.2em}
+
+The reproduction improves substantially on the published Schwarzschild field
+errors while retaining the original network architecture. Extending the
+quasi-Newton optimisation iterations and concentrating resampling collocation points in
+high-residual regions then reduces the Zerilli field error to $0.58\%$. Its
+observer waveform recovers the fundamental frequency to $0.029\%$ and the
+damping time to $1.99\%$ against Leaver.
+
+Across $100$ independent Schwarzschild configurations, the hFNO
+reduces the mean relative $L^2$ error from $13.39\%$ for the numerical
+prior to $1.85\%$, and the mean-squared field error by a factor of
+$46$. The median fundamental-frequency error is
+$0.152\%$. Figure~1 shows that the
+hFNO substantially reduces the coherent wavefront-error bands of the
+numerical prior, while late-time errors remain.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.66\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error_baseline.png}\\[-0.2em]
-\includegraphics[width=0.66\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error.png}
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error_baseline.png}\\[-0.2em]
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error.png}
 \caption{Pointwise Schwarzschild field error on the canonical
 configuration for the numerical prior (top) and hFNO (bottom), shown
 on the same logarithmic scale. The hFNO substantially reduces the
@@ -113,12 +161,49 @@ late-time errors remain.}
 \label{fig:es-error-maps}
 \end{figure}
 
+Across $128$ independent Kerr configurations spanning
+$a/M\in[0,0.95]$, the hFNO achieves a median relative $L^2$ field
+error of $0.78\%$ against the $N=801$ reference and a median
+frequency error of $0.33\%$ against Leaver. The median damping-time
+error against Leaver is $1.52\%$, consistent with the greater
+sensitivity of the low-amplitude late-time signal.
+
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.65\columnwidth]{../../outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/ringdown_overlay.png}
-\caption{Enhanced PINN ringdown at $x_q=10M$, showing agreement with
-the finite-difference reference on linear and logarithmic scales.}
-\label{fig:es-pinn-ringdown}
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_ringdown_xq10.png}
+\caption{Schwarzschild hFNO observer waveform at $x_q=10M$ for the
+canonical configuration, comparing the fine finite-difference
+reference, the numerical prior and the hFNO prediction. The
+logarithmic lower panel reveals the late-time residual that limits
+damping-time recovery.}
+\label{fig:es-hyb-ringdown-xq10}
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../../outputs/kerr/figs/hybrid_ringdown_scri.png}
+\caption{Kerr ringdown at future null infinity for a test
+configuration nearest $a/M=0.70$. The Kerr hFNO follows the fine radial
+reference through the prompt response and early ringdown, whereas the
+numerical prior is visibly under-resolved. The logarithmic panel
+reveals the hFNO's late-time residual, which limits damping-time
+recovery.}
+\label{fig:es-kerr-ringdown}
+\end{figure}
+
+\begin{comment}
+\section{Key Findings}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error_baseline.png}\\[-0.2em]
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error.png}
+\caption{Pointwise Schwarzschild field error on the canonical
+configuration for the numerical prior (top) and hFNO (bottom), shown
+on the same logarithmic scale. The hFNO substantially reduces the
+coherent numerical-prior error bands, while structured wavefront and
+late-time errors remain.}
+\label{fig:es-error-maps}
 \end{figure}
 
 Our reproduction obtains relative $L^2$ field errors of $2.61\%$ for
@@ -128,6 +213,17 @@ $L^2$ field error. From its observer waveform, a two-mode fit-window
 scan gives a $0.029\%$ fundamental-frequency error, while a
 single-mode nonlinear fit gives a $1.99\%$ damping-time error against
 Leaver [12].
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=\columnwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_ringdown_xq10.png}
+\caption{Schwarzschild hFNO observer waveform at $x_q=10M$ for the
+canonical configuration, comparing the fine finite-difference
+reference, the numerical prior and the hFNO prediction. The
+logarithmic lower panel reveals the late-time residual that limits
+damping-time recovery.}
+\label{fig:es-hyb-ringdown-xq10}
+\end{figure}
 
 Across $100$ independent Schwarzschild configurations, the hFNO
 reduces the mean relative $L^2$ error from $13.39\%$ for the numerical
@@ -143,12 +239,11 @@ $a/M\in[0,0.95]$, the hFNO achieves a median relative $L^2$ field
 error of $0.78\%$ against the $N=801$ reference and a median
 frequency error of $0.33\%$ against Leaver. The median damping-time
 error against Leaver is $1.52\%$, consistent with the greater
-sensitivity of the low-amplitude late-time signal. Complete
-per-estimator results show substantial method dependence.
+sensitivity of the low-amplitude late-time signal.
 
 \begin{figure}[H]
 \centering
-\includegraphics[width=0.86\columnwidth]{../../outputs/kerr/figs/hybrid_ringdown_scri.png}
+\includegraphics[width=\columnwidth]{../../outputs/kerr/figs/hybrid_ringdown_scri.png}
 \caption{Kerr ringdown at future null infinity for a test
 configuration nearest $a/M=0.70$. The Kerr hFNO follows the fine radial
 reference through the prompt response and early ringdown, whereas the
@@ -157,6 +252,7 @@ reveals the hFNO's late-time residual, which limits damping-time
 recovery.}
 \label{fig:es-kerr-ringdown}
 \end{figure}
+\end{comment}
 
 \section{Recommendation \& Next Steps}
 
@@ -172,6 +268,13 @@ value for Bayesian parameter estimation [13].
 
 \section{Research Impact \& Conclusion}
 
+The project advances from a single-configuration PINN to separately trained
+Schwarzschild and Kerr operators acting across perturbation families. The
+hFNOs approach fine-reference field accuracy while retaining one
+reduced-resolution numerical evolution at inference, providing a basis for
+amortised black-hole ringdown modelling and improved black-hole spectroscopy studies.
+
+\begin{comment}
 The Schwarzschild and Kerr hFNOs show that a reduced-resolution
 numerical evolution can retain the governing propagation, scattering
 and boundary treatment while a neural operator corrects its
@@ -184,10 +287,11 @@ Leaver, demonstrate accurate, lower-cost ringdown modelling across
 the tested parameter spaces. The $1.52\%$ Kerr damping-time error
 identifies the low-amplitude late-time ringdown as the principal
 target for improvement.
+\end{comment}
 
 \begin{thebibliography}{13}
-\fontsize{10pt}{10.5pt}\selectfont
-\setlength{\itemsep}{-1pt}
+\fontsize{10pt}{11.5pt}\selectfont
+\setlength{\itemsep}{1pt}
 \setlength{\parskip}{0pt}
 \setlength{\parsep}{0pt}
 \setlength{\topsep}{2pt}

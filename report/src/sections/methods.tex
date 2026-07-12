@@ -374,7 +374,7 @@ gated FNO output is fitted to the difference between that estimate
 and $P$. The fine FD reference field
 does not enter the optimisation objective and is used only to evaluate
 the reconstructed field. At inference, the $k=2$ solve, Richardson
-construction and fine reference field are absent. A new configuration requires
+construction and fine reference field are absent. Our configuration requires
 one $k=4$ solve, quintic upsampling and one FNO evaluation.
 The training tensors and canonical evaluation use quintic
 interpolation. The reported $100$-configuration population evaluation
@@ -1032,7 +1032,7 @@ padding $(0.08,0.08)$. The greater number of temporal modes resolves
 the oscillatory ringdown, while the compactified radial dependence is
 smoother. The network contains $7{,}697{,}042$ trainable parameters
 and is trained in single precision with Adam, an initial learning
-rate of $10^{-3}$, weight decay $10^{-6}$ and batch size $8$. A
+rate of $10^{-3}$, weight decay $10^{-6}$ and batch size $8$ (B=8). A
 cosine schedule reduces the learning rate over at most $200$ epochs.
 Training stops after $30$ epochs without validation improvement, and
 the checkpoint with the lowest validation MSE is used for evaluation.
@@ -1164,7 +1164,7 @@ aggregation used for each geometry.
 \paragraph{Fixed-window Schwarzschild estimators.} M1 estimates the
 damping time from the logarithmic envelope at waveform extrema and
 the frequency from the positive spectral maximum, following
-\citet{Patel2024pinn}. The implementation applies a Hann taper, zero
+\citet{Patel2024pinn}. The implementation applies a Hann window, zero
 padding and three-bin parabolic peak refinement. At the local maxima
 $t_k$ of $|\Phi|$,
 \begin{equation}
@@ -1301,7 +1301,8 @@ The reproduction uses only M1 and M2, following \citet{Patel2024pinn}.}
 \label{tab:qnm-windows}
 \footnotesize
 \setlength{\tabcolsep}{3pt}
-\begin{tabular*}{\textwidth}{@{\extracolsep{\fill}}lccc@{}}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}lccc@{}}
 \toprule
 Field & M1--M3 window & M4 scan & M5 scan \\
 \midrule
@@ -1317,7 +1318,8 @@ hFNO ($100$ configurations; code times)
  & $[10,100]$ & $t_0\in[10,25]$, $\tend=100$
  & $t_0\in[10,25]$, $\tend\in[30,100]$ \\
 \bottomrule
-\end{tabular*}
+\end{tabular}%
+}
 \end{table}
 
 M3 uses model order $K=6$ for the PINN fields and $K=4$ for the hFNO

@@ -77,6 +77,7 @@
 
 % =====================================================================
 \begin{document}
+\hypersetup{pageanchor=false}
 \begin{titlepage}
 \thispagestyle{empty}
 \centering
@@ -87,8 +88,9 @@
 
 {\LARGE\bfseries Hybrid Fourier Neural Operators\par}
 \vspace{0.25cm}
-{\Large\bfseries for Time-Domain Black-Hole Perturbations\par}
-{\Large\bfseries and Quasinormal Mode Extraction\par}
+{\LARGE\bfseries for Black-Hole Ringdown Modelling\par}
+\vspace{0.25cm}
+{\LARGE\bfseries and Quasinormal-Mode Extraction\par}
 
 \vspace{1.6cm}
 
@@ -119,6 +121,7 @@ University of Cambridge
 \textbf{Word count: 6,924}
 
 \end{titlepage}
+\hypersetup{pageanchor=true}
 
 \pagenumbering{roman}
 \begin{abstract}
@@ -130,16 +133,12 @@ repeated high-resolution evolutions are computationally expensive. We
 first reproduce the Schwarzschild $\ell=2$ Regge--Wheeler and Zerilli
 calculations of \citet{Patel2024pinn} using their physics-informed
 neural network (PINN), then improve its collocation sampling and
-optimisation. Because the forward PINN represents one
-initial-boundary-value problem and must be retrained for a new
-configuration, we introduce separate Schwarzschild and Kerr hybrid
-Fourier neural operators
-(hFNOs). At inference, each new configuration only requires one reduced-resolution
-numerical-prior evolution, interpolation to the output grid and one
-FNO forward pass, without per-configuration neural-network
-retraining. Its $k=4$ numerical-prior evolution
-uses approximately one-sixteenth as many finite-difference point
-updates as the fine-grid evolution. Across $100$ Schwarzschild configurations, the hFNO
+optimisation. However, a forward PINN also does not generalise across
+configurations and must be optimised again when the initial data or physical parameters change.
+We therefore develop hybrid Fourier neural operators (hFNOs) that can generalise
+across a range of black-hole parameters and approach fine solve accuracy at a fraction
+of the computational cost during inference.
+Across $100$ Schwarzschild configurations, the hFNO
 achieves a mean relative $L^2$ field error of $1.85\%$ against the
 fine finite-difference reference, whilst the median fundamental QNM
 frequency error against Leaver is $0.152\%$. Across $128$ Kerr
@@ -169,14 +168,14 @@ across black-hole parameter spaces.
 \section{Introduction}\label{sec:intro}
 \enlargethispage{\baselineskip}
 
-The ringdown phase of a perturbed black hole consists of damped
+The ringdown phase of a perturbed black-hole consists of damped
 oscillations at a discrete set of complex frequencies, the
 quasinormal modes (QNMs) \citep{Vishveshwara1970}. For each mode
-of a Kerr remnant, the frequency and damping time are fixed by
-the remnant mass and spin. The ringdown analysis of GW150914
+of a Kerr black-hole, the frequency and damping time are fixed by
+the black-hole mass and spin. The ringdown analysis of GW150914
 opened black-hole spectroscopy as an observational programme
 \citep{LIGO2016ringdown,Berti2009review,KonoplyaZhidenko2011},
-in which multiple QNMs test the consistency of the remnant with
+in which multiple QNMs test the consistency of the black-hole with
 the Kerr prediction of general relativity \citep{Isi2019tests}.
 Accurate time-domain extraction of even the fundamental mode is
 therefore a necessary benchmark.
@@ -210,7 +209,7 @@ the enhanced forward PINN examined here.
 
 Neural QNM calculations have primarily treated the spectral problem.
 Feed-forward networks have predicted QNMs of de Sitter and anti-de
-Sitter black holes \citep{Ovgun2021qnmnn}, while
+Sitter black-holes \citep{Ovgun2021qnmnn}, while
 \citet{Cornell2022pinnqnm} formulate QNM recovery as a PINN
 eigenvalue problem for non-rotating backgrounds. This approach was
 extended to the coupled radial and angular Teukolsky equations, with
@@ -226,7 +225,7 @@ than solving the corresponding time-domain initial-value problems.
 \citet{Patel2024pinn} solve the Regge--Wheeler and Zerilli
 initial-boundary-value problems with a PINN and extract QNMs from an
 observer waveform. Their field error and methods define our
-reproduction baseline. Unlike the spectral calculations above,
+reproduction baseline. Unlike the spectral PINN formulations,
 their PINN approximates solutions of the time-domain Regge--Wheeler
 and Zerilli initial-boundary-value problems for one Schwarzschild
 configuration.
@@ -274,7 +273,7 @@ against their fine references.
 \label{sec:bg-zerilli}
 
 We first consider the non-rotating, uncharged, asymptotically
-flat Schwarzschild black hole of mass $M$, described by the
+flat Schwarzschild black-hole of mass $M$, described by the
 line element
 \begin{equation}
   \mathrm{d}s^{2} \;=\;
@@ -428,7 +427,7 @@ Cho2010aim,Nollert1993}.
 \subsection{Kerr perturbations and the Teukolsky equation}
 \label{sec:teukolsky-problem}
 
-Astrophysical remnants rotate, and a rotating black hole of mass $M$ and spin
+Astrophysical black-holes rotate, and a rotating black-hole of mass $M$ and spin
 $a = J/M$ is described, in Boyer--Lindquist coordinates, by the
 Kerr line element
 \begin{equation}
@@ -518,9 +517,7 @@ mode, the fastest-oscillating of the three.}
 We reproduced and improved the published Schwarzschild PINN
 calculation, then introduced separately trained Schwarzschild and Kerr
 hFNOs for inexpensive evaluation across their respective parameter
-sets. At inference, each new configuration requires one reduced-resolution
-numerical-prior evolution, interpolation to the output grid and one
-FNO forward pass, without per-configuration neural-network
+sets. At inference, each new configuration can be cheaply and accurately evaluated, without per-configuration neural-network
 retraining. The Schwarzschild and Kerr hFNOs achieve mean and median
 relative $L^2$ field errors of $1.85\%$ and $0.78\%$ against their
 fine references. Their median fundamental-frequency errors against
