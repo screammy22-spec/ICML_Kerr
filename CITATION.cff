@@ -1,12 +1,12 @@
 cff-version: 1.2.0
-message: "If you use this software or its research artifacts, please cite the project report and this software release."
+message: "If you use this software, please cite the project report and this software release."
 title: "Hybrid Neural Methods for Black-Hole Ringdown"
 type: software
 authors:
   - family-names: Chung
     given-names: Jonathan
-repository-code: "https://github.com/ScreaM835/QNM_Project_Fresh"
-url: "https://github.com/ScreaM835/QNM_Project_Fresh"
+repository-code: "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44"
+url: "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44"
 version: 1.0.0
 date-released: 2026-07-11
 license: MIT

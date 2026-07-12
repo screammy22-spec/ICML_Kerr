@@ -9,7 +9,6 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from .artifacts import load_manifest, restore, verify
 from .paths import find_repository
 from .reporting.verification import verify_summary
 from .serialization import read_json
@@ -34,53 +33,10 @@ def _parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "command",
         nargs="?",
-        choices=[*WORKFLOW_MODULES, "artifacts", "verify-results"],
+        choices=[*WORKFLOW_MODULES, "verify-results"],
         help="workflow or repository utility",
     )
     return parser
-
-
-def _artifact_command(arguments: Sequence[str]) -> int:
-    """Execute an artifact status or restoration command."""
-    parser = argparse.ArgumentParser(
-        prog="qnm-ringdown artifacts",
-        description="Inspect, verify, or restore artifacts declared in the manifest.",
-    )
-    parser.add_argument("action", choices=("status", "restore"))
-    parser.add_argument("identifier", nargs="?")
-    parser.add_argument("--repo", type=Path)
-    parser.add_argument("--source", type=Path)
-    args = parser.parse_args(arguments)
-
-    repo = find_repository(args.repo)
-    records = load_manifest(repo / "artifacts" / "manifest.yaml", repo)
-    if args.action == "status":
-        if args.identifier and args.identifier not in records:
-            parser.error(f"unknown artifact identifier: {args.identifier}")
-        selected = {args.identifier: records[args.identifier]} if args.identifier else records
-        payload = {}
-        all_valid = True
-        for identifier, record in selected.items():
-            valid, reason = verify(record)
-            payload[identifier] = {
-                "path": record.path_spec,
-                "declared_status": record.status,
-                "present_and_verified": valid,
-                "verification": reason,
-            }
-            all_valid = all_valid and valid
-        print(json.dumps(payload, indent=2, sort_keys=True))
-        return 0 if all_valid else 1
-
-    if not args.identifier:
-        parser.error("restore requires an artifact identifier")
-    if args.identifier not in records:
-        parser.error(f"unknown artifact identifier: {args.identifier}")
-    if args.source is None and not records[args.identifier].url:
-        parser.error("restore requires --source when the manifest has no public URL")
-    destination = restore(records[args.identifier], args.source)
-    print(destination)
-    return 0
 
 
 def _verify_results_command(arguments: Sequence[str]) -> int:
@@ -124,8 +80,6 @@ def main(argv: Sequence[str] | None = None) -> int:
     if command in WORKFLOW_MODULES:
         module = importlib.import_module(WORKFLOW_MODULES[command])
         return int(module.main(remainder))
-    if command == "artifacts":
-        return _artifact_command(remainder)
     if command == "verify-results":
         return _verify_results_command(remainder)
     parser.error(f"unknown command: {command}")

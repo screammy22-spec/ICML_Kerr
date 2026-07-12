@@ -54,8 +54,8 @@ plots = [
 ]
 
 [project.urls]
-Repository = "https://github.com/ScreaM835/QNM_Project_Fresh"
-Report = "https://github.com/ScreaM835/QNM_Project_Fresh/blob/main/report/report.pdf"
+Repository = "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44"
+Report = "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44/-/blob/main/report/report.pdf"
 
 [project.scripts]
 qnm-ringdown = "qnm_ringdown.cli:main"

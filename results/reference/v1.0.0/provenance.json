@@ -3,7 +3,7 @@
   "release": "v1.0.0-draft",
   "audit_date": "2026-07-11",
   "audited_source_commit": "6ac38c93dcacea71d389b562dcfac84317c92d56",
-  "audit_scope": "Provenance audit of the numerical values and report-facing artifacts; no model was retrained during this audit.",
+  "audit_scope": "Provenance audit of the numerical values and report-facing files; no model was retrained during this audit.",
   "authority_order": {
     "reported_display_and_method_claims": [
       "report/src/main.tex and report/src/sections/*.tex",
@@ -56,7 +56,7 @@
       ],
       "qnm_extraction_reference_use": "Neither M1 nor M2 uses the Leaver value during fitting. Leaver is used after extraction to calculate errors and choose the retrospective report entry.",
       "report_selector": "M1/M2 Leaver-closest lower envelope, selected separately for frequency and damping time",
-      "missing_primary_artifacts": [
+      "missing_generated_files": [
         "outputs/pinn/zerilli_l2_paper/zerilli_l2_paper_fd.npz",
         "outputs/pinn/zerilli_l2_paper/zerilli_l2_paper_pinn.npz",
         "trained PINN checkpoint",
@@ -91,7 +91,7 @@
         "source": "pre-cleanup commit 6ac38c93:results/report_metrics.json",
         "qualification": "Historical metadata only; it is not embedded in the per-run metrics or loss log and was not independently revalidated in this audit."
       },
-      "missing_primary_artifacts": [
+      "missing_generated_files": [
         "outputs/pinn/regge_wheeler_l2_paper/regge_wheeler_l2_paper_fd.npz",
         "outputs/pinn/regge_wheeler_l2_paper/regge_wheeler_l2_paper_pinn.npz",
         "trained PINN checkpoint"
@@ -120,7 +120,7 @@
       "qnm_extraction_reference_use": "M1-M5 are fitted without the Leaver value. Leaver is used after extraction for errors and retrospective report selection.",
       "report_selector": "Leaver-closest lower envelope over M1-M5, selected separately for frequency and damping time",
       "diagnostic_qualification": "M3 is ill-conditioned on the reported PINN waveform; M4 and M5 scan fitting windows. M4 spread is a window-sensitivity diagnostic, not a complete uncertainty budget.",
-      "missing_primary_artifacts": [
+      "missing_generated_files": [
         "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/zerilli_l2_greedy_f03_lbfgs30k_fd.npz",
         "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/zerilli_l2_greedy_f03_lbfgs30k_pinn.npz",
         "trained PINN checkpoint"
@@ -199,8 +199,8 @@
         "population_mse_improvement": "summary.field.mse_baseline / summary.field.mse_hybrid",
         "fd_point_update_ratio": "(1001*1000)/(251*250)"
       },
-      "artifact_schema_drift": "The tracked protocol1_xq10_te100.json has an older medians schema. The current script writes protocol1_xq10_m4end100.json with population_medians and canonical blocks. The final notebook must emit one versioned schema and compare it with this ledger.",
-      "missing_primary_artifacts": [
+      "result_schema_drift": "The tracked protocol1_xq10_te100.json has an older medians schema. The current script writes protocol1_xq10_m4end100.json with population_medians and canonical blocks. The final notebook must identify the schema used for comparison with this ledger.",
+      "missing_generated_files": [
         "outputs/hybrid/dataset_sw_k4_t100.npz",
         "outputs/hybrid/dataset_sw_k2_t100.npz",
         "outputs/hybrid/fno_sw_gate_s1em3_t100/model_best.pt"
@@ -275,7 +275,7 @@
         "report_rounded_median_ratio": 77,
         "qualification": "The tracked report.json field hybrid_over_prior_factor is a ratio of means; the report's factor 77 is the ratio of medians."
       },
-      "missing_primary_artifacts": [
+      "missing_generated_files": [
         "kerr/outputs/phase_c_l4_decoupled/dataset_train.npz",
         "kerr/outputs/phase_c_l4_decoupled/dataset_val.npz",
         "kerr/outputs/phase_c_l4_decoupled/dataset_test.npz",
@@ -292,11 +292,7 @@
     },
     {
       "id": "sw_protocol_filename_schema_drift",
-      "detail": "The tracked Schwarzschild population QNM artifact uses the legacy te100 filename/schema; the current script emits m4end100 and a different top-level schema."
-    },
-    {
-      "id": "missing_large_artifact_archive",
-      "detail": "No immutable external URL, DOI, checksum or archive manifest is recorded for the absent corpora and checkpoints."
+      "detail": "The tracked Schwarzschild population QNM file uses the legacy te100 filename/schema; the current script emits m4end100 and a different top-level schema."
     },
     {
       "id": "incomplete_runtime_provenance",

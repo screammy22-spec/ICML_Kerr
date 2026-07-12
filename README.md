@@ -1,169 +1,332 @@
 # Hybrid Fourier Neural Operators for Black-Hole Ringdown
 
-Code and numerical results for the dissertation *Hybrid Fourier Neural
-Operators for Time-Domain Black-Hole Perturbations and Quasinormal Mode
-Extraction* ([report](report/report.pdf),
-[executive summary](report/executive_summary.pdf)).
+This repository contains the code, configurations, numerical results and report
+for the dissertation *Hybrid Fourier Neural Operators for Time-Domain
+Black-Hole Perturbations and Quasinormal Mode Extraction*.
 
-The repository contains four workflows reported in the dissertation:
+[report](report/report.pdf) | [executive summary](report/executive_summary.pdf) | [numerical pipelines](docs/PIPELINES.md) | [figure map](docs/FIGURE_MAP.md)
 
-1. controlled PINN reproductions of the Schwarzschild `ell=2` Zerilli and
-   Regge–Wheeler calculations;
-2. an enhanced Zerilli PINN using residual-greedy sampling and extended
-   L-BFGS optimisation;
-3. a Schwarzschild hybrid Fourier neural operator (hFNO) trained across
-   `(M, x0, sigma)`;
-4. a Kerr hFNO for the complex hyperboloidal radial Teukolsky field, trained
-   across `(a/M, r0, w)` for `(ell, m) = (4, 2)`.
+## What this repository does
 
-The `qnm_ringdown` package provides a reproducible command-line interface to
-the numerical implementations used in the report. It keeps the configurations,
-interpolation conventions, estimator choices and output locations explicit
-without changing the underlying scientific solvers.
+The project studies time-domain black-hole perturbations with physics-informed
+neural networks and hybrid Fourier neural operators. It contains four reported
+calculations.
 
-## Submission entry points
+1. A controlled reproduction of the Schwarzschild `ell=2` Zerilli and
+   Regge-Wheeler PINNs.
+2. An enhanced Zerilli PINN using residual-greedy sampling and a longer L-BFGS
+   optimisation phase.
+3. A Schwarzschild hFNO trained across the parameter family `(M, x0, sigma)`.
+4. A Kerr hFNO for the complex hyperboloidal radial Teukolsky field across
+   `(a/M, r0, w)` for `(ell, m) = (4, 2)`.
 
-Each notebook runs one complete, versioned workflow and can save its fields,
-checkpoint, logs, metrics, figures and run metadata to Google Drive.
+The numerical solvers live in `src/`, `scripts/` and `kerr/`. The installable
+`qnm_ringdown` package provides a common command-line and notebook interface to
+those solvers. It records the selected configuration, command graph, software
+environment, hardware, outputs and stage timings for each run.
 
-| Workflow | Colab notebook | Command |
-|---|---|---|
-| PINN reproduction: both potentials | [01_pinn_reproduction.ipynb](notebooks/01_pinn_reproduction.ipynb) | `qnm-ringdown reproduction` |
-| Enhanced Zerilli PINN | [02_enhanced_pinn.ipynb](notebooks/02_enhanced_pinn.ipynb) | `qnm-ringdown enhanced-pinn` |
-| Schwarzschild hFNO | [03_schwarzschild_hfno.ipynb](notebooks/03_schwarzschild_hfno.ipynb) | `qnm-ringdown schwarzschild-hfno` |
-| Kerr hFNO | [04_kerr_hfno.ipynb](notebooks/04_kerr_hfno.ipynb) | `qnm-ringdown kerr-hfno` |
+## How to use this repository
 
-Every workflow supports three modes:
+The supported route for running a complete model is one of the four notebooks
+in `notebooks/`. They are designed for **Google Colab with an A100 GPU
+runtime**. The notebooks install the required software, call the versioned
+workflow package and collect the generated fields, checkpoints, metrics,
+figures and run manifest.
 
-- `train`: rebuild data where applicable, train, evaluate, extract QNMs and
-  regenerate the report figures;
-- `reported`: load a previously saved run and repeat downstream evaluation and
-  plotting;
-- `smoke`: run a reduced end-to-end interface check whose outputs are not used
-  as reportable results.
+Use the local command-line interface for inspecting workflows, verifying the
+supplied results and running structural tests. Full model training is not
+intended for an ordinary CPU-only laptop.
 
-Inspect a workflow before executing it:
+### Choose the notebook
 
-```bash
-qnm-ringdown schwarzschild-hfno --mode train --stage all --dry-run
-qnm-ringdown kerr-hfno --mode train --stage all --dry-run
+| Calculation | Start here | Workflow command | Main products |
+|---|---|---|---|
+| PINN reproduction for both potentials | [01_pinn_reproduction.ipynb](notebooks/01_pinn_reproduction.ipynb) | `qnm-ringdown reproduction` | FD and PINN fields, checkpoints, field metrics, M1/M2 QNM records and figures |
+| Enhanced Zerilli PINN | [02_enhanced_pinn.ipynb](notebooks/02_enhanced_pinn.ipynb) | `qnm-ringdown enhanced-pinn` | FD and PINN fields, checkpoint, M1-M5 QNM records and plateau diagnostics |
+| Schwarzschild hFNO | [03_schwarzschild_hfno.ipynb](notebooks/03_schwarzschild_hfno.ipynb) | `qnm-ringdown schwarzschild-hfno` | Two aligned corpora, `model_best.pt`, population and canonical metrics, QNM records and figures |
+| Kerr hFNO | [04_kerr_hfno.ipynb](notebooks/04_kerr_hfno.ipynb) | `qnm-ringdown kerr-hfno` | Train, validation and test corpora, `model.pt`, per-sample metrics, QNM records and figures |
+
+The notebook is the orchestration interface. The numerical methods are not
+reimplemented in notebook cells. Each notebook imports one workflow from
+`qnm_ringdown.workflows` and executes the corresponding scripts and
+configurations from this repository.
+
+## Run a workflow in Google Colab
+
+### 1. Open the notebook
+
+Open the required notebook from the table above, then choose **Open in Colab**.
+The four notebooks are numbered in the recommended reading order, but they are
+independent workflows and do not need to be run sequentially.
+
+### 2. Select the A100 runtime
+
+In Colab, select:
+
+```text
+Runtime > Change runtime type > Hardware accelerator > GPU > A100
 ```
 
-The complete command graphs, configuration identities and outputs are
-documented in [PIPELINES.md](docs/PIPELINES.md). Report figures and tables are
-mapped to their generators and inputs in [FIGURE_MAP.md](docs/FIGURE_MAP.md).
+The full workflows are configured for CUDA. The PINNs use float64 automatic
+differentiation and long L-BFGS phases. The hFNOs operate on full space-time
+tensors. The Kerr workflow is the most demanding and its batch-8 configuration
+may exceed 40 GiB on some GPU tiers. The notebook prints the detected GPU and
+memory before training and warns when the full Kerr configuration may not fit.
 
-## Installation and verification
+Do not continue with a full `train` run if the notebook reports that CUDA is
+unavailable.
 
-The submission environment uses Python 3.11. Direct dependencies are declared
-in `pyproject.toml`; the complete resolution is frozen in `uv.lock`.
+### 3. Configure the run
+
+Near the top of each notebook, edit only the run-control values unless you are
+deliberately defining a new experiment.
+
+```python
+RUN_MODE = "train"
+RUN_STAGE = "all"
+CPU_WORKERS = 2
+
+MOUNT_GOOGLE_DRIVE = True
+SAVE_TO_DRIVE = True
+DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
+```
+
+| Setting | Meaning | Recommended first run |
+|---|---|---|
+| `RUN_MODE` | Selects `train` or `smoke` behavior | `"train"` |
+| `RUN_STAGE` | Runs the whole workflow or one known stage | `"all"` |
+| `CPU_WORKERS` | Controls parallel CPU corpus construction or QNM extraction | Start with `2`; increase only when host RAM permits |
+| `MOUNT_GOOGLE_DRIVE` | Mounts persistent Google Drive storage | `True` for long runs |
+| `SAVE_TO_DRIVE` | Copies completed run outputs to the current Google account's Drive | `True` for long runs |
+| `DRIVE_EXPORT_ROOT` | Parent directory for optional exported run outputs | Keep the supplied path or choose another Drive folder |
+
+The repository is private. In Colab, open **Secrets**, add a rotated GitLab
+token as `GITLAB_TOKEN`, enable notebook access to that secret, and ensure the
+token's GitLab user has `read_repository` access to the project. The notebook
+uses the secret only for Git operations and never writes it to the clone URL or
+repository. During final submission, `REVISION` will be changed from `main` to
+the accepted immutable release tag.
+
+### 4. Run the notebook from top to bottom
+
+Use **Runtime > Run all**. The notebook will:
+
+1. mount Google Drive when enabled;
+2. clone and check out the versioned repository;
+3. install `requirements/colab.txt` and the local `qnm_ringdown` package;
+4. report Python, PyTorch, CUDA, CPU, RAM and GPU information;
+5. build and display the resolved workflow plan;
+6. execute the selected stages;
+7. compare finite outputs with the versioned reference ledger;
+8. display the generated results and figures;
+9. optionally copy the completed outputs to the current Google account's Drive.
+
+The repository clone and generated files under `/content` are temporary. Set
+`MOUNT_GOOGLE_DRIVE=True` and `SAVE_TO_DRIVE=True` if the completed run should
+be copied to the current Google account's Drive before the runtime is closed.
+
+### 5. Confirm successful completion
+
+A complete run should print:
+
+```text
+Workflow status: completed
+```
+
+It should also produce a workflow manifest with no missing declared outputs.
+The manifest records the exact Git revision, configuration, commands,
+environment, hardware and per-stage elapsed time. Workflow-specific output
+paths and success checks are listed in [PIPELINES.md](docs/PIPELINES.md).
+
+## Execution modes
+
+The submission notebooks use two modes.
+
+### `train`
+
+This is the default end-to-end route. It generates the required fields or
+corpora, trains the model, evaluates the result, extracts QNMs and creates the
+report figures. No pretrained checkpoint is required for a clean `train` run.
+
+### `smoke`
+
+This mode runs a reduced end-to-end interface check with smaller workloads. It
+is intended for debugging the execution path. Smoke outputs are not scientific
+reproductions and must not be reported as dissertation results.
+
+## Running one stage
+
+`RUN_STAGE="all"` is the safest choice for a first run. Individual stages are
+available for deliberate recovery or inspection.
+
+| Workflow | Stages |
+|---|---|
+| PINN reproduction | `all`, `train`, `extract`, `replot` |
+| Enhanced PINN | `all`, `train`, `extract`, `replot` |
+| Schwarzschild hFNO | `all`, `build`, `train`, `evaluate`, `canonical`, `replot` |
+| Kerr hFNO | `all`, `build`, `train`, `evaluate`, `replot` |
+
+Do not skip directly to a downstream stage unless its declared inputs already
+exist. The workflow validates required inputs and expected outputs at each
+boundary.
+
+## Inspect and verify the repository locally
+
+Python 3.11 is the reference development environment. Direct dependencies are
+declared in `pyproject.toml`, and the complete environment is frozen in
+`uv.lock`.
+
+Clone the private Cambridge GitLab project with an account that has repository
+access. The SSH form is intended for configured development machines:
 
 ```bash
-git clone https://github.com/ScreaM835/QNM_Project_Fresh.git
-cd QNM_Project_Fresh
+git clone git@gitlab.developers.cam.ac.uk:phy/data-intensive-science-mphil/assessments/projects/ycc44.git
+cd ycc44
+```
+
+Then install and verify the repository:
+
+```bash
 uv sync --extra dev --frozen
+uv run qnm-ringdown --help
 uv run qnm-ringdown verify-results
 uv run pytest
 ```
 
-The `verify-results` command compares 24 report values with the versioned
-reference ledger in `results/reference/v1.0.0/expected_metrics.json`. This is a
-lightweight consistency check for the supplied results. A pip compatibility
-entry point is also available through `pip install -r requirements.txt`.
+`verify-results` compares 24 supplied numerical values with the ledger in
+`results/reference/v1.0.0/expected_metrics.json`. It verifies the compact
+results included with the repository. It does not retrain a model or regenerate
+missing large arrays.
 
-Full training requires a CUDA runtime; corpus construction also requires
-substantial CPU time, RAM and storage. Configuration-derived workloads and
-available timing records are summarised in
-[COMPUTE_REQUIREMENTS.md](docs/COMPUTE_REQUIREMENTS.md).
+To inspect a complete command graph without executing it:
+
+```bash
+uv run qnm-ringdown reproduction --mode train --stage all --dry-run
+uv run qnm-ringdown schwarzschild-hfno --mode train --stage all --dry-run
+uv run qnm-ringdown kerr-hfno --mode train --stage all --dry-run
+```
+
+For environments without `uv`, a pip compatibility entry point is available:
+
+```bash
+python -m venv .venv
+python -m pip install --upgrade pip
+python -m pip install -r requirements.txt
+qnm-ringdown --help
+```
+
+The wheel contains the maintained orchestration package. Full workflows also
+require the checked-out `scripts/`, `configs/`, `src/` and `kerr/` trees, so
+install and run it from a repository clone rather than as a standalone wheel.
+
+## Generated outputs
+
+Git contains the source code, configurations, four notebooks, report PDFs,
+report figures and compact numerical records needed to inspect the study. Large
+field arrays, training corpora and model checkpoints are generated products and
+are excluded from Git.
+
+| Workflow | Large generated products |
+|---|---|
+| PINN reproduction | Zerilli and Regge-Wheeler FD/PINN arrays and checkpoints |
+| Enhanced PINN | Zerilli FD/PINN arrays and checkpoint |
+| Schwarzschild hFNO | Aligned `k=2` and `k=4` corpora and `model_best.pt` |
+| Kerr hFNO | Train, validation and test corpora and `model.pt` |
+
+The notebooks generate these products automatically in `train` mode. They are
+not part of the submitted repository and are not required before starting a
+clean run.
+
+Schwarzschild programs write scientific outputs below `outputs/` and workflow
+metadata below `runs/`. The Kerr workflow keeps its selected corpus and model
+products below its `RUN_DIR`. Exact paths are part of each serialized workflow
+plan.
 
 ## Reported numerical results
 
-Field errors below are relative `L2` errors against the named fine
-finite-difference reference. QNM errors are relative errors against the Leaver
-frequency or damping time.
+Field errors are relative `L2` errors against the named fine numerical
+reference. QNM errors are relative errors against the Leaver frequency or
+damping time.
 
 | Calculation | Numerical-prior field error | Model field error | Fundamental-frequency error |
 |---|---:|---:|---:|
-| Reproduction PINN, Zerilli | — | `2.61%` | `1.04%` in the report (`1.045441%` stored; M2, retrospective) |
-| Reproduction PINN, Regge–Wheeler | — | `2.67%` | `0.56%` (M1, retrospective) |
-| Enhanced Zerilli PINN | — | `0.58%` | `0.029%` (M4, retrospective) |
-| Schwarzschild hFNO, 100 cases | `13.39%` mean | `1.85%` mean | `0.152%` median (M4) |
-| Kerr hFNO, 128 cases | `59.5%` median | `0.78%` median | `0.332%` median (retrospective selector) |
+| Reproduction PINN, Zerilli | n/a | `2.61%` | `1.04%` in the report, `1.045441%` stored, M2 retrospective |
+| Reproduction PINN, Regge-Wheeler | n/a | `2.67%` | `0.56%`, M1 retrospective |
+| Enhanced Zerilli PINN | n/a | `0.58%` | `0.029%`, M4 retrospective |
+| Schwarzschild hFNO, 100 configurations | `13.39%` mean | `1.85%` mean | `0.152%` median, M4 |
+| Kerr hFNO, 128 configurations | `59.5%` median | `0.78%` median | `0.332%` median, retrospective selector |
 
-These rows do not all use the same QNM summary:
+The extraction and reporting conventions differ by calculation. The full
+method-specific provenance is recorded in
+`results/reference/v1.0.0/provenance.json` and explained in
+[PIPELINES.md](docs/PIPELINES.md). In particular, the retrospective values are
+selected after reference-independent extraction and must not be confused with
+the pre-specified Kerr consensus estimator.
 
-- The controlled Schwarzschild fits do not use Leaver during fitting. The
-  headline table then selects the M1/M2 estimate closest to Leaver separately
-  for frequency and damping time.
-- The enhanced PINN analogously selects from M1–M5; M4 supplies the reported
-  frequency and M2 the damping time.
-- Schwarzschild hFNO training and its canonical calculation use quintic
-  interpolation. The reported 100-case field and QNM results use the cubic
-  population-evaluation path and are identified separately.
-- The supplemental gate-decile table comes from an earlier t=50 diagnostic,
-  while its adjacent figure and correlation use the t=100 run. Both sources
-  are retained and mapped explicitly as distinct evaluation protocols.
-- Kerr uses the Leaver pole to identify the labelled `(4,2,0)` mode. Its
-  pre-specified target-mode consensus has median errors of `1.222%` in
-  frequency and `6.446%` in damping time. The dissertation table reports the
-  retrospective full-table lower envelope, `0.332%` and `1.520%`. Both
-  summaries are retained and labelled.
+For the Schwarzschild hFNO, the `k=4` numerical prior performs `251 x 250`
+spatial-point/time-step updates while the fine reference performs `1001 x
+1000`, giving 15.95 times fewer finite-difference point updates. This is a work
+proxy. A complete hFNO evaluation also includes interpolation and one
+neural-operator forward pass.
 
-The Schwarzschild deployment prior uses `251 x 250` spatial-point/time-step
-updates, while the fine reference uses `1001 x 1000`, a ratio of `15.95`.
-This is a finite-difference work proxy, not a measured wall-clock speedup: a
-new hFNO evaluation also includes interpolation and one neural-operator forward
-pass.
-
-## Data and trained models
-
-The repository includes the source code, configurations, notebooks, report
-figures and compact numerical results needed to inspect the study. Full field
-arrays, training corpora and model checkpoints are generated products and are
-kept outside Git because of their size.
-
-The four Colab notebooks are the supported end-to-end interface. In `train`
-mode they construct the required data, train the corresponding model, evaluate
-the held-out configurations and save the complete run to persistent storage.
-Google Drive can be mounted for long runs so that fields and checkpoints
-survive the Colab session. If a saved run is already available, `reported` mode
-loads it and repeats the evaluation and plotting stages without retraining.
-
-Expected output names, storage layouts and stage dependencies are documented in
-[PIPELINES.md](docs/PIPELINES.md). None of the externally stored files is a
-prerequisite for running a notebook in `train` mode.
-
-## Repository layout
+## Repository structure
 
 ```text
+.github/workflows/          structural CI checks
 configs/                    reported Schwarzschild configurations
-kerr/                       Kerr solver, report configuration and pipeline
-notebooks/                  four Colab submission entry points
-report/                     submission PDFs and report/src/ TeX sources
-results/reference/v1.0.0/   versioned metric and provenance ledgers
-scripts/                    numerical and figure entry points
-src/                        numerical implementations
-src/qnm_ringdown/           installable workflow and verification package
-tests/                      lightweight structural and provenance checks
+docs/                       pipeline, figure-lineage and compute documentation
+kerr/                       Kerr solver, configuration, scripts and compact results
+notebooks/                  four Colab A100 workflow entry points
+outputs/                    compact tracked metrics and report figures
+report/                     final PDFs and report/src/ LaTeX sources
+requirements/               Colab dependency overlay
+results/reference/v1.0.0/   frozen metrics and scientific provenance
+scripts/                    Schwarzschild numerical and plotting entry points
+src/                        Schwarzschild numerical implementation
+src/qnm_ringdown/           installable CLI and workflow orchestration package
+tests/                      structural, report, workflow and provenance tests
+uv.lock                     frozen Python dependency resolution
 ```
 
-The Schwarzschild numerical programs write below `outputs/`, while their run
-metadata are written below `runs/`. The Kerr workflow is isolated below its
-selected `RUN_DIR`, with corpora in `data/` and the checkpoint, metrics and
-figures in `output/`.
+The workflow package is intentionally separate from the numerical kernels. It
+coordinates the reported calculations without rewriting the underlying
+scientific solvers.
+
+## Documentation map
+
+- [Numerical pipelines](docs/PIPELINES.md) gives every configuration, command
+  graph, output path and reporting convention.
+- [Compute requirements](docs/COMPUTE_REQUIREMENTS.md) gives workload sizes,
+  hardware guidance and retained timing records.
+- [Figure map](docs/FIGURE_MAP.md) maps every report figure and table to its
+  numerical source or generator.
 
 ## Build the report
+
+The checked-in PDFs can be read without a TeX installation. To rebuild them:
 
 ```bash
 cd report/src
 make
 ```
 
-The `Makefile` publishes `report/report.pdf` using `pdflatex`/`bibtex` and
-`report/executive_summary.pdf` using `pdflatex`. A full TeX Live installation
-including `algorithm`, `algorithmic`, TikZ and `placeins` is required. All
-external inputs are listed
-in [FIGURE_MAP.md](docs/FIGURE_MAP.md).
+The report build publishes `report/report.pdf` and
+`report/executive_summary.pdf`. It requires a full TeX Live installation with
+`algorithm`, `algorithmic`, TikZ and `placeins`. All figure and table inputs are
+listed in [FIGURE_MAP.md](docs/FIGURE_MAP.md).
+
+## Reproducibility boundaries
+
+- The compact tracked results can be checked on a CPU using `verify-results`.
+- Full training and field-level regeneration require the generated arrays,
+  corpora and checkpoints or a new `train` run.
+- A stochastic retraining run is not expected to reproduce model weights bit
+  for bit across hardware and software environments.
+- The submitted enhanced PINN was executed on Cambridge CSD3. Its Colab
+  notebook provides the same configured workflow for a portable rerun, not a
+  claim of bitwise recovery of the original weights.
+- The Colab notebooks record new hardware, software and stage timing metadata
+  in their workflow manifests.
 
 ## Declaration on the use of generative AI
 

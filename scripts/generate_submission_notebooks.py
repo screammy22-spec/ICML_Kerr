@@ -1,13 +1,14 @@
 """Generate the four Colab entry points for the reported workflows.
 
 The notebooks contain environment setup, workflow invocation, result display,
-and optional export cells. Numerical commands are defined in
+and optional Drive export cells. Numerical commands are defined in
 :mod:`qnm_ringdown.workflows`, ensuring that Colab and command-line runs use the
 same configurations and execution paths.
 """
 
 from __future__ import annotations
 
+import hashlib
 import json
 from pathlib import Path
 from textwrap import dedent
@@ -51,27 +52,25 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             {notes}
 
             `train` rebuilds the workflow from its declared configurations.
-            `reported` evaluates restored fields or checkpoints and regenerates
-            downstream results. `smoke` validates the execution path at reduced
-            settings; its outputs are not used in the report.
+            `smoke` validates the execution path at reduced settings; its
+            outputs are not used in the report.
             """
         ),
         code(
             f"""
             from pathlib import Path
 
-            REPOSITORY_URL = "https://github.com/ScreaM835/QNM_Project_Fresh.git"
-            REVISION = "v1.0.0"  # immutable submission tag
-            REPO_DIR = Path("/content/QNM_Project_Fresh")
-            RUN_MODE = "train"       # reported | train | smoke
+            REPOSITORY_URL = "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44.git"
+            REVISION = "main"  # replace with the final immutable tag after acceptance
+            REPO_DIR = Path("/content/ycc44")
+            RUN_MODE = "train"       # train | smoke
             RUN_STAGE = "all"
             RUN_DIR = Path("/content/qnm-runs/{workflow}") / RUN_MODE
             WORKFLOW = "{workflow}"
             CPU_WORKERS = 2
 
-            MOUNT_GOOGLE_DRIVE = False
-            ARTIFACT_SOURCE = ""  # optional directory containing restored large artifacts
-            SAVE_TO_DRIVE = False
+            MOUNT_GOOGLE_DRIVE = True
+            SAVE_TO_DRIVE = True
             DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
             """,
             tags=("parameters",),
@@ -86,10 +85,56 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
                 from google.colab import drive
                 drive.mount("/content/drive")
 
-            if (REPO_DIR / ".git").is_dir():
-                subprocess.run(["git", "fetch", "--tags", "origin"], cwd=REPO_DIR, check=True)
-            else:
-                subprocess.run(["git", "clone", REPOSITORY_URL, str(REPO_DIR)], check=True)
+            from google.colab import userdata
+
+            try:
+                gitlab_token = userdata.get("GITLAB_TOKEN")
+            except Exception as error:
+                raise RuntimeError(
+                    "Grant this notebook access to the GITLAB_TOKEN Colab Secret."
+                ) from error
+            if not gitlab_token:
+                raise RuntimeError(
+                    "Add a Colab Secret named GITLAB_TOKEN containing a rotated GitLab "
+                    "token with read_repository access."
+                )
+            askpass_path = Path("/tmp/qnm_gitlab_askpass.sh")
+            askpass_lines = [
+                "#!/bin/sh",
+                'case "$1" in',
+                '  *Username*) printf "%s" oauth2 ;;',
+                '  *) printf "%s" "$GITLAB_TOKEN" ;;',
+                "esac",
+            ]
+            askpass_path.write_text(chr(10).join(askpass_lines) + chr(10), encoding="utf-8")
+            askpass_path.chmod(0o700)
+            git_environment = os.environ.copy()
+            git_environment.update(
+                {
+                    "GIT_ASKPASS": str(askpass_path),
+                    "GIT_TERMINAL_PROMPT": "0",
+                    "GITLAB_TOKEN": gitlab_token,
+                }
+            )
+
+            try:
+                if (REPO_DIR / ".git").is_dir():
+                    subprocess.run(
+                        ["git", "fetch", "--tags", "origin"],
+                        cwd=REPO_DIR,
+                        env=git_environment,
+                        check=True,
+                    )
+                else:
+                    subprocess.run(
+                        ["git", "clone", REPOSITORY_URL, str(REPO_DIR)],
+                        env=git_environment,
+                        check=True,
+                    )
+            finally:
+                askpass_path.unlink(missing_ok=True)
+                git_environment.pop("GITLAB_TOKEN", None)
+                del gitlab_token
             subprocess.run(["git", "checkout", "--detach", REVISION], cwd=REPO_DIR, check=True)
             commit = subprocess.check_output(
                 ["git", "rev-parse", "HEAD"], cwd=REPO_DIR, text=True
@@ -155,81 +200,6 @@ def plan_cell(module: str, extra_arguments: str = "") -> dict:
             {extra_arguments}
         )
         print(json.dumps(plan, indent=2))
-        """
-    )
-
-
-def restore_pinn_cell(run_names: list[str]) -> dict:
-    """Return a cell that optionally imports saved PINN run directories."""
-    names = repr(run_names)
-    return code(
-        f"""
-        import shutil
-
-        if ARTIFACT_SOURCE:
-            source_root = Path(ARTIFACT_SOURCE).expanduser()
-            if not source_root.is_dir():
-                raise FileNotFoundError(f"Artifact source is not a directory: {{source_root}}")
-            exported_pinn_root = source_root / "outputs" / "pinn"
-            field_root = exported_pinn_root if exported_pinn_root.is_dir() else source_root
-            for run_name in {names}:
-                candidate = field_root / run_name
-                if not candidate.is_dir() and source_root.name == run_name:
-                    candidate = source_root
-                if not candidate.is_dir():
-                    print("No restored directory found for", run_name)
-                    continue
-                exported_qnm = source_root / "outputs" / "qnm" / run_name
-                qnm_source = exported_qnm if exported_qnm.is_dir() else candidate / "qnm"
-                field_destination = REPO_DIR / "outputs" / "pinn" / run_name
-                field_destination.mkdir(parents=True, exist_ok=True)
-                for item in candidate.iterdir():
-                    if item.name == "qnm":
-                        continue
-                    target = field_destination / item.name
-                    if item.is_dir():
-                        shutil.copytree(item, target, dirs_exist_ok=True)
-                    else:
-                        shutil.copy2(item, target)
-                if qnm_source.is_dir():
-                    shutil.copytree(
-                        qnm_source,
-                        REPO_DIR / "outputs" / "qnm" / run_name,
-                        dirs_exist_ok=True,
-                    )
-                print("Restored", run_name, "from", candidate)
-        """
-    )
-
-
-def restore_schwarzschild_hfno_cell() -> dict:
-    """Return a cell that optionally imports Schwarzschild hFNO products."""
-    return code(
-        """
-        import shutil
-
-        if ARTIFACT_SOURCE:
-            source_root = Path(ARTIFACT_SOURCE).expanduser()
-            if not source_root.is_dir():
-                raise FileNotFoundError(f"Artifact source is not a directory: {source_root}")
-            exported_hybrid_root = source_root / "outputs" / "hybrid"
-            if exported_hybrid_root.is_dir():
-                source_root = exported_hybrid_root
-            hybrid_root = REPO_DIR / "outputs" / "hybrid"
-            hybrid_root.mkdir(parents=True, exist_ok=True)
-            for filename in ("dataset_sw_k4_t100.npz", "dataset_sw_k2_t100.npz"):
-                source = source_root / filename
-                if source.is_file():
-                    shutil.copy2(source, hybrid_root / filename)
-                    print("Restored", source)
-            run_source = source_root / "fno_sw_gate_s1em3_t100"
-            if run_source.is_dir():
-                shutil.copytree(
-                    run_source,
-                    hybrid_root / "fno_sw_gate_s1em3_t100",
-                    dirs_exist_ok=True,
-                )
-                print("Restored", run_source)
         """
     )
 
@@ -325,7 +295,7 @@ def export_cell(paths: list[str], *, include_run_dir: bool = True) -> dict:
                 else:
                     target.parent.mkdir(parents=True, exist_ok=True)
                     shutil.copy2(source, target)
-            print("Saved run artifacts to", destination)
+            print("Saved run outputs to", destination)
         else:
             print("SAVE_TO_DRIVE=False; outputs remain in the current Colab runtime.")
         """
@@ -334,6 +304,12 @@ def export_cell(paths: list[str], *, include_run_dir: bool = True) -> dict:
 
 def write_notebook(name: str, cells: list[dict]) -> None:
     """Write a deterministic version-4 notebook with the supplied cells."""
+    for index, cell in enumerate(cells):
+        cell_id = hashlib.sha256(f"{name}:{index}:{cell['cell_type']}".encode()).hexdigest()[:8]
+        cell["id"] = cell_id
+        cell["metadata"]["id"] = cell_id
+        cell["metadata"]["language"] = "python" if cell["cell_type"] == "code" else "markdown"
+
     payload = {
         "cells": cells,
         "metadata": {
@@ -346,7 +322,7 @@ def write_notebook(name: str, cells: list[dict]) -> None:
         "nbformat_minor": 5,
     }
     destination = NOTEBOOK_DIR / name
-    destination.write_text(json.dumps(payload, indent=1) + "\n", encoding="utf-8")
+    destination.write_bytes((json.dumps(payload, indent=1) + "\n").encode("utf-8"))
 
 
 def main() -> None:
@@ -357,11 +333,9 @@ def main() -> None:
         "reproduction",
         "01 — Controlled PINN reproduction: Zerilli and Regge–Wheeler",
         "Runs both Schwarzschild $\\ell=2$ potentials with the exact controlled-baseline "
-        "configurations and restricts the reported comparison to M1 and M2. Optional "
-        "saved outputs can be selected from `MyDrive/qnm_repro_zerilli/`.",
+        "configurations and restricts the reported comparison to M1 and M2.",
     )
     reproduction += [
-        restore_pinn_cell(["zerilli_l2_paper", "regge_wheeler_l2_paper"]),
         plan_cell("qnm_ringdown.workflows.reproduction"),
         run_cell("qnm_ringdown.workflows.reproduction", "run_reproduction"),
         metric_cell(
@@ -406,11 +380,9 @@ def main() -> None:
         "enhanced-pinn",
         "02 — Enhanced Zerilli PINN",
         "Uses residual-greedy collocation and the reported 30,000-iteration L-BFGS "
-        "configuration, then runs the complete M1–M5 extraction suite. Optional "
-        "saved outputs can be selected from `MyDrive/qnm_forward_zerilli/`.",
+        "configuration, then runs the complete M1–M5 extraction suite.",
     )
     enhanced += [
-        restore_pinn_cell(["zerilli_l2_greedy_f03_lbfgs30k"]),
         plan_cell("qnm_ringdown.workflows.enhanced_pinn"),
         run_cell("qnm_ringdown.workflows.enhanced_pinn", "run_enhanced_pinn"),
         metric_cell(
@@ -446,11 +418,9 @@ def main() -> None:
         "03 — Schwarzschild hybrid Fourier neural operator",
         "Training and the canonical calculation use quintic interpolation. The "
         "reported 100-configuration population evaluation retains its cubic "
-        "interpolation path. Optional saved outputs can be selected from "
-        "`MyDrive/qnm_t100/`.",
+        "interpolation path.",
     )
     schwarzschild += [
-        restore_schwarzschild_hfno_cell(),
         plan_cell(
             "qnm_ringdown.workflows.schwarzschild_hfno",
             "processes=CPU_WORKERS,",
@@ -502,8 +472,7 @@ def main() -> None:
         "04 — Kerr hyperboloidal Teukolsky hFNO",
         "Runs the reported $(\\ell,m)=(4,2)$ radial-field pipeline over spin. "
         "The manifest audits the pre-specified consensus gate separately from the "
-        "retrospective per-quantity values displayed in the report. Optional saved "
-        "outputs can be selected from `MyDrive/kerr_l4/`.",
+        "retrospective per-quantity values displayed in the report.",
     )
     kerr += [
         code(
@@ -531,7 +500,7 @@ def main() -> None:
         run_cell(
             "qnm_ringdown.workflows.kerr_hfno",
             "run_kerr_hfno",
-            "workers=CPU_WORKERS, artifact_sources=([ARTIFACT_SOURCE] if ARTIFACT_SOURCE else []),",
+            "workers=CPU_WORKERS,",
         ),
         code(
             """

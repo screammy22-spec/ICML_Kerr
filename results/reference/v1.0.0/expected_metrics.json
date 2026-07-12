@@ -179,7 +179,7 @@
       "tau_over_M": 11.241
     },
     "field_relative_l2_storage": "Tracked field relative-L2 values are fractions; report displays are percentages.",
-    "qnm_error_storage": "QNM errors are percentages in both tracked artifacts and report displays.",
+    "qnm_error_storage": "QNM errors are percentages in both tracked result files and report displays.",
     "missing_exact_value": "A null tracked_exact means that only the rounded report value survives in the audited tree.",
     "selector_warning": "Schwarzschild headline values and Kerr historical report values are retrospective per-quantity lower envelopes, not a fixed deployable estimator."
   },

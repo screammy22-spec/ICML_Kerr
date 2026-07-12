@@ -18,6 +18,8 @@ def test_submission_notebooks_are_valid_json_with_parseable_code():
         assert notebook["nbformat"] == 4
         assert notebook["metadata"]["accelerator"] == "GPU"
         for index, cell in enumerate(notebook["cells"]):
+            assert cell["id"] == cell["metadata"]["id"]
+            assert cell["metadata"]["language"] in {"markdown", "python"}
             if cell["cell_type"] == "code":
                 ast.parse("".join(cell["source"]), filename=f"{name}:cell-{index}")
 
@@ -29,4 +31,6 @@ def test_each_notebook_calls_one_canonical_workflow():
         assert "qnm_ringdown.workflows" in text
         assert "RUN_MODE" in text
         assert "RUN_STAGE" in text
-        assert 'REVISION = "v1.0.0"' in text
+        assert "gitlab.developers.cam.ac.uk" in text
+        assert 'REVISION = "main"' in text
+        assert 'userdata.get("GITLAB_TOKEN")' in text

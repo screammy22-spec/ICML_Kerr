@@ -2,7 +2,6 @@ import json
 import re
 from pathlib import Path
 
-from qnm_ringdown.artifacts import load_manifest, verify
 from qnm_ringdown.paths import find_repository
 
 REPO = Path(__file__).resolve().parents[1]
@@ -98,15 +97,15 @@ def test_readme_links_and_build_command_use_report_layout():
     assert "cd report/src\nmake" in readme
 
 
-def test_manifest_report_paths_are_present():
-    records = load_manifest(REPO / "artifacts" / "manifest.yaml", REPO)
-    for identifier in (
-        "report-main-pdf",
-        "report-executive-summary-pdf",
-        "report-tex-sources",
-        "report-title-logo",
+def test_required_report_files_are_present():
+    for path in (
+        REPORT / "report.pdf",
+        REPORT / "executive_summary.pdf",
+        SOURCE / "main.tex",
+        SOURCE / "executive_summary.tex",
+        SOURCE / "cambridge_logo.png",
     ):
-        assert verify(records[identifier])[0]
+        assert path.is_file()
 
 
 def test_reference_ledgers_use_migrated_report_paths():
@@ -131,7 +130,6 @@ def test_submission_metadata_contains_no_stale_paper_paths():
     paths = [
         REPO / "README.md",
         REPO / "pyproject.toml",
-        REPO / "artifacts" / "manifest.yaml",
         REPO / "docs" / "FIGURE_MAP.md",
         REPO / "results" / "reference" / "v1.0.0" / "expected_metrics.json",
         REPO / "results" / "reference" / "v1.0.0" / "provenance.json",

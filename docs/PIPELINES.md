@@ -17,8 +17,9 @@ These four notebooks are the supported execution interface. Each one records
 its resolved command graph and outputs, then compares the resulting finite
 metrics with the versioned reference ledger.
 
-Each notebook checks out the immutable `v1.0.0` tag. The tag and its commit
-must be pushed together when the reviewed submission branch is published.
+During cross-account testing, each notebook checks out `main` from the private
+Cambridge GitLab project. After final acceptance, replace `main` with the
+immutable submission tag and publish the tag with its commit.
 
 ## Reproducible run record
 

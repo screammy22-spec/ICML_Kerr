@@ -74,20 +74,6 @@ test split and writes the figures:
 qnm-ringdown kerr-hfno --mode train --stage all --workers 8
 ```
 
-To evaluate a previously trained run, supply a local directory containing the
-datasets and checkpoint:
-
-```bash
-qnm-ringdown kerr-hfno \
-  --mode reported --stage all \
-  --artifact-source /path/to/kerr_l4
-```
-
-The loader accepts both the canonical run layout and the Google Drive layout
-used by the notebooks, including `dataset_train_n1024.npz`,
-`dataset_val_n128.npz`, `dataset_test_n128.npz` and
-`fno_hybrid_kerr/model.pt`.
-
 ## Runtime files
 
 - `src/teukolsky_minimal_gauge.py`: complex hyperboloidal evolution operator

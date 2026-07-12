@@ -39,9 +39,7 @@ from typing import Any
 import yaml
 
 from qnm_ringdown.kerr.artifacts import (
-    ArtifactRestoreHook,
     KerrArtifactLayout,
-    apply_restore_hooks,
     artifact_inventory,
     require_artifacts,
     restore_from_directory,
@@ -680,8 +678,6 @@ def run(
     python_executable: str | None = None,
     workers: int | None = None,
     source_config: PathLike | None = None,
-    artifact_sources: Sequence[PathLike] = (),
-    restore_hooks: Sequence[ArtifactRestoreHook] = (),
     reuse_existing: bool = True,
     strict_audit: bool = True,
     hash_artifacts: bool = False,
@@ -689,11 +685,8 @@ def run(
 ) -> dict[str, Any]:
     """Execute the Kerr hFNO workflow and return its run manifest.
 
-    Restoration hooks receive the canonical :class:`KerrArtifactLayout`. They
-    may download or copy run products from external storage but must place them
-    at the layout paths. Every numerical
-    subprocess is invoked with an argument vector, the repository as its
-    working directory and ``check=True``.
+    Every numerical subprocess is invoked with an argument vector, the
+    repository as its working directory and ``check=True``.
 
     ``reported`` mode evaluates an existing corpus and checkpoint; ``train``
     constructs the declared corpus before training; ``smoke`` uses reduced
@@ -772,16 +765,6 @@ def run(
                 )
             }
         )
-    for source in artifact_sources:
-        manifest["restoration"].append(
-            {
-                "directory_source": restore_from_directory(
-                    source, layout, overwrite=False, include_figures=True
-                )
-            }
-        )
-    if restore_hooks:
-        manifest["restoration"].extend(apply_restore_hooks(restore_hooks, layout))
 
     env = os.environ.copy()
     env.setdefault("MPLBACKEND", "Agg")
@@ -851,10 +834,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser.add_argument("--python", dest="python_executable")
     parser.add_argument("--workers", type=int)
     parser.add_argument("--source-config")
-    parser.add_argument("--artifact-source", action="append", default=[])
     parser.add_argument("--no-reuse-existing", action="store_true")
     parser.add_argument("--no-strict-audit", action="store_true")
-    parser.add_argument("--hash-artifacts", action="store_true")
     parser.add_argument("--dry-run", action="store_true")
     args = parser.parse_args(argv)
 
@@ -866,10 +847,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         python_executable=args.python_executable,
         workers=args.workers,
         source_config=args.source_config,
-        artifact_sources=args.artifact_source,
         reuse_existing=not args.no_reuse_existing,
         strict_audit=not args.no_strict_audit,
-        hash_artifacts=args.hash_artifacts,
         dry_run=args.dry_run,
     )
     print(json.dumps(manifest, indent=2, sort_keys=True))

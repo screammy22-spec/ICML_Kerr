@@ -1,4 +1,4 @@
-"""Strict, deterministic serialization helpers for research artifacts."""
+"""Strict, deterministic serialization helpers for research results."""
 
 from __future__ import annotations
 
