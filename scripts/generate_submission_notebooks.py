@@ -391,13 +391,34 @@ def metric_cell(paths: list[str], *, smoke_paths: list[str] | None = None) -> di
         metric_paths = {path_expression}
         if not metric_paths:
             print("No additional reported metrics are expected for this smoke workflow.")
+        missing_metrics = []
         for relative in metric_paths:
             path = REPO_DIR / relative
             print(f"\\n--- {{relative}} ---")
             if path.is_file():
                 print(json.dumps(json.loads(path.read_text()), indent=2))
             else:
+                missing_metrics.append(relative)
                 print("Missing; inspect the workflow manifest for the failed or skipped stage.")
+        if missing_metrics:
+            current_manifest = globals().get("manifest")
+            if current_manifest:
+                print(
+                    "\\nWorkflow selection:",
+                    f"mode={{current_manifest.get('mode')}},",
+                    f"stage={{current_manifest.get('stage')}},",
+                    f"status={{current_manifest.get('status')}}",
+                )
+                for execution in current_manifest.get("executions", []):
+                    print(
+                        " -",
+                        execution.get("step"),
+                        execution.get("status"),
+                        execution.get("error", ""),
+                    )
+                print("Manifest:", current_manifest.get("manifest_path"))
+            else:
+                print("Rerun the workflow execution cell before inspecting metrics.")
         """
     )
 
