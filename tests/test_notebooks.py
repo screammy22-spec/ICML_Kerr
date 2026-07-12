@@ -50,4 +50,16 @@ def test_each_notebook_calls_one_canonical_workflow():
         assert 'userdata.get("GITLAB_TOKEN")' in text
         assert 'checkout_target = f"origin/{REVISION}" if REVISION == "main" else REVISION' in text
         assert 'repository_source = str(REPO_DIR / "src")' in text
+        assert "sys.path.append(repository_source)" in text
+        assert "sys.path.insert(0, repository_source)" not in text
+        assert "import qnm\n" in text
         assert "import qnm_ringdown" in text
+
+
+def test_colab_requirements_preserve_compatible_runtime_packages():
+    requirements = (REPO / "requirements" / "colab.txt").read_text(encoding="utf-8")
+    assert "numpy>=1.25,<3" in requirements
+    assert "scipy>=1.10,<2" in requirements
+    assert "matplotlib>=3.7,<3.11" in requirements
+    assert "numpy==" not in requirements
+    assert "scipy==" not in requirements

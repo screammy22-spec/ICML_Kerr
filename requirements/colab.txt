@@ -1,11 +1,11 @@
-# Exact non-PyTorch direct dependencies from uv.lock.
-# PyTorch is deliberately supplied by the selected Colab A100 image so this
-# installation does not replace its CUDA-enabled build.
+# Project-specific packages are pinned. Foundational numerical packages use
+# bounded compatibility ranges so pip retains Colab's coherent binary builds.
+# PyTorch is supplied by the selected Colab A100 image.
 deepxde==1.15.0
-matplotlib==3.10.9
+matplotlib>=3.7,<3.11
 neuraloperator==2.0.0
-numpy==2.4.6
+numpy>=1.25,<3
 qnm==0.4.4
-pyyaml==6.0.3
-scipy==1.18.0
-tqdm==4.68.4
+pyyaml>=6,<7
+scipy>=1.10,<2
+tqdm>=4.66,<5

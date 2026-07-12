@@ -92,11 +92,11 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
 
             Authenticate to the private GitLab repository using the `GITLAB_TOKEN`
             Colab Secret, clone or refresh the repository, and detach at the requested
-            revision. This cell installs the pinned Colab dependencies without replacing
-            Colab's CUDA-enabled PyTorch build, installs the project in editable mode,
-            exposes its `src` directory to the live kernel, and verifies that
-            `qnm_ringdown` imports successfully. The temporary Git askpass script and
-            in-memory token reference are removed after Git finishes.
+            revision. This cell installs pinned project packages while retaining compatible
+            Colab builds of NumPy, SciPy and PyTorch, installs the project in editable mode,
+            and exposes its `src` directory to the live kernel without shadowing installed
+            packages. It then verifies both `qnm_ringdown` and the external `qnm` package.
+            The temporary Git askpass script and token reference are removed after Git.
             """
         ),
         code(
@@ -181,10 +181,15 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             )
             repository_source = str(REPO_DIR / "src")
             if repository_source not in sys.path:
-                sys.path.insert(0, repository_source)
+                sys.path.append(repository_source)
+            import numpy
+            import qnm
             import qnm_ringdown
+            import scipy
 
             print("Package:", qnm_ringdown.__file__)
+            print("qnm package:", qnm.__file__)
+            print("Numerical stack:", f"NumPy {numpy.__version__}, SciPy {scipy.__version__}")
             print(f"Checked out {commit}")
             """
         ),
