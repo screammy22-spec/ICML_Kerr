@@ -56,6 +56,17 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             outputs are not used in the report.
             """
         ),
+        markdown(
+            """
+            ## Configure the run
+
+            Set the repository revision, execution mode, workflow stage and output
+            locations used by every later cell. For an initial interface check, change
+            `RUN_MODE` to `"smoke"` and keep `RUN_STAGE="all"` so the reduced workflow is
+            exercised end to end. Google Drive mounting and export are optional and can
+            be disabled for a temporary smoke run.
+            """
+        ),
         code(
             f"""
             from pathlib import Path
@@ -74,6 +85,19 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
             """,
             tags=("parameters",),
+        ),
+        markdown(
+            """
+            ## Clone and install the submitted revision
+
+            Authenticate to the private GitLab repository using the `GITLAB_TOKEN`
+            Colab Secret, clone or refresh the repository, and detach at the requested
+            revision. This cell installs the pinned Colab dependencies without replacing
+            Colab's CUDA-enabled PyTorch build, installs the project in editable mode,
+            exposes its `src` directory to the live kernel, and verifies that
+            `qnm_ringdown` imports successfully. The temporary Git askpass script and
+            in-memory token reference are removed after Git finishes.
+            """
         ),
         code(
             """
@@ -164,6 +188,17 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             print(f"Checked out {commit}")
             """
         ),
+        markdown(
+            """
+            ## Inspect the Colab runtime
+
+            Report the Python, PyTorch, CUDA, host-memory, storage and GPU configuration
+            seen by the workflow. Full training stops when no CUDA device is available;
+            the Kerr training path also warns when the selected GPU may not have enough
+            memory for its reported batch size. Smoke mode remains a reduced execution
+            check and does not validate scientific accuracy.
+            """
+        ),
         code(
             """
             import os
@@ -192,6 +227,81 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             """
         ),
     ]
+
+
+def plan_explanation() -> dict:
+    """Describe the non-executing workflow-plan preview."""
+    return markdown(
+        """
+        ## Review the resolved workflow plan
+
+        Construct and print the ordered execution plan for the selected mode and stage
+        without running the scientific commands. This provides a preflight view of the
+        scripts, configuration files, expected inputs and outputs that the workflow
+        orchestrator will use. Inspect this JSON before continuing, especially after
+        changing `RUN_MODE`, `RUN_STAGE` or the worker count.
+        """
+    )
+
+
+def run_explanation() -> dict:
+    """Describe canonical workflow execution and its manifest."""
+    return markdown(
+        """
+        ## Execute the workflow
+
+        Run the canonical orchestrator for the selected mode and stage. In `smoke` mode
+        this uses deliberately reduced configurations to exercise the execution path; in
+        `train` mode it can perform long data-generation, optimisation, evaluation and
+        plotting stages. The returned manifest records status, commands, inputs, outputs,
+        timings, environment details and the checked-out Git revision. Continue only after
+        the cell reports `Workflow status: completed`.
+        """
+    )
+
+
+def metric_explanation() -> dict:
+    """Describe display of selected JSON metric files."""
+    return markdown(
+        """
+        ## Inspect generated metrics
+
+        Read and print the selected JSON metric files so their field errors, QNM estimates
+        and metadata can be inspected without opening files manually. Missing files are
+        reported explicitly and should be checked against the workflow manifest. Values
+        produced in `smoke` mode validate plumbing only and must not be compared with or
+        substituted for the reported scientific results.
+        """
+    )
+
+
+def figure_explanation() -> dict:
+    """Describe inline rendering of generated PNG figures."""
+    return markdown(
+        """
+        ## Display generated figures
+
+        Load the expected PNG outputs and render each available figure inline for visual
+        inspection. A missing path is reported rather than hidden, which helps distinguish
+        an intentionally omitted smoke-mode product from an incomplete workflow stage.
+        Displaying these files does not recompute or alter the underlying numerical results.
+        """
+    )
+
+
+def export_explanation() -> dict:
+    """Describe optional timestamped Google Drive export."""
+    return markdown(
+        """
+        ## Optionally export the run outputs
+
+        Copy existing workflow products and the run manifest into a new UTC-timestamped
+        directory under `DRIVE_EXPORT_ROOT` when `SAVE_TO_DRIVE=True`. The source tree is
+        preserved, missing optional paths are listed, and an existing destination is never
+        overwritten. When export is disabled, outputs remain only in the current Colab
+        runtime and will disappear when that runtime is deleted.
+        """
+    )
 
 
 def plan_cell(module: str, extra_arguments: str = "") -> dict:
@@ -345,8 +455,11 @@ def main() -> None:
         "configurations and restricts the reported comparison to M1 and M2.",
     )
     reproduction += [
+        plan_explanation(),
         plan_cell("qnm_ringdown.workflows.reproduction"),
+        run_explanation(),
         run_cell("qnm_ringdown.workflows.reproduction", "run_reproduction"),
+        metric_explanation(),
         metric_cell(
             [
                 "outputs/pinn/zerilli_l2_paper/metrics.json",
@@ -357,6 +470,7 @@ def main() -> None:
                 "outputs/qnm/regge_wheeler_l2_paper/pinn_method2.json",
             ]
         ),
+        figure_explanation(),
         figure_cell(
             [
                 "outputs/pinn/zerilli_l2_paper/snapshots.png",
@@ -369,6 +483,7 @@ def main() -> None:
                 "outputs/pinn/waveform_3d_zoom.png",
             ]
         ),
+        export_explanation(),
         export_cell(
             [
                 "outputs/pinn/zerilli_l2_paper",
@@ -392,8 +507,11 @@ def main() -> None:
         "configuration, then runs the complete M1–M5 extraction suite.",
     )
     enhanced += [
+        plan_explanation(),
         plan_cell("qnm_ringdown.workflows.enhanced_pinn"),
+        run_explanation(),
         run_cell("qnm_ringdown.workflows.enhanced_pinn", "run_enhanced_pinn"),
+        metric_explanation(),
         metric_cell(
             [
                 "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
@@ -402,6 +520,7 @@ def main() -> None:
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method5_2d_scan.json",
             ]
         ),
+        figure_explanation(),
         figure_cell(
             [
                 "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/snapshots.png",
@@ -412,6 +531,7 @@ def main() -> None:
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method5_2d_heatmap.png",
             ]
         ),
+        export_explanation(),
         export_cell(
             [
                 "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k",
@@ -430,15 +550,18 @@ def main() -> None:
         "interpolation path.",
     )
     schwarzschild += [
+        plan_explanation(),
         plan_cell(
             "qnm_ringdown.workflows.schwarzschild_hfno",
             "processes=CPU_WORKERS,",
         ),
+        run_explanation(),
         run_cell(
             "qnm_ringdown.workflows.schwarzschild_hfno",
             "run_schwarzschild_hfno",
             "processes=CPU_WORKERS,",
         ),
+        metric_explanation(),
         metric_cell(
             [
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
@@ -458,6 +581,7 @@ def main() -> None:
             """
         ),
         metric_cell(["outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json"]),
+        figure_explanation(),
         figure_cell(
             [
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_snapshots.png",
@@ -466,6 +590,7 @@ def main() -> None:
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_ringdown_xq10.png",
             ]
         ),
+        export_explanation(),
         export_cell(
             [
                 "outputs/hybrid/fno_sw_gate_s1em3_t100",
@@ -484,6 +609,17 @@ def main() -> None:
         "retrospective per-quantity values displayed in the report.",
     )
     kerr += [
+        markdown(
+            """
+            ## Validate the Kerr QNM reference
+
+            Evaluate one known $(\\ell,m,n)=(4,2,0)$ Kerr mode at $a/M=0.9$ before
+            beginning corpus generation. This confirms that the `qnm` package and its
+            continued-fraction reference data are available. If the package cache is
+            absent, the cell downloads that reference data once and retries, then prints
+            the dimensionless oscillation frequency used for the preflight check.
+            """
+        ),
         code(
             """
             # Validate the Kerr QNM reference before beginning corpus generation.
@@ -505,11 +641,24 @@ def main() -> None:
             )
             """
         ),
+        plan_explanation(),
         plan_cell("qnm_ringdown.workflows.kerr_hfno", "workers=CPU_WORKERS,"),
+        run_explanation(),
         run_cell(
             "qnm_ringdown.workflows.kerr_hfno",
             "run_kerr_hfno",
             "workers=CPU_WORKERS,",
+        ),
+        markdown(
+            """
+            ## Inspect Kerr evaluation outputs
+
+            Open the workflow-local `report.json` and `per_sample.json` products. The
+            aggregate report is printed in full, while the per-sample file is summarized
+            by its number of test records to avoid flooding the notebook. Missing files
+            indicate a skipped or failed evaluation stage and should be reconciled with
+            `workflow_manifest.json`; smoke-mode values are interface checks only.
+            """
         ),
         code(
             """
@@ -528,6 +677,16 @@ def main() -> None:
                     print("Missing; inspect workflow_manifest.json.")
             """
         ),
+        markdown(
+            """
+            ## Display Kerr evaluation figures
+
+            Discover all PNG files produced under the run's `output/figs` directory,
+            sort them by filename for deterministic presentation, and render them inline.
+            An empty display means that the selected mode or stage produced no figures;
+            consult the workflow manifest before treating that as a failure.
+            """
+        ),
         code(
             """
             from IPython.display import Image, display
@@ -536,6 +695,7 @@ def main() -> None:
                 display(Image(filename=str(path)))
             """
         ),
+        export_explanation(),
         export_cell([], include_run_dir=True),
     ]
     write_notebook("04_kerr_hfno.ipynb", kerr)

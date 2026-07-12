@@ -24,6 +24,20 @@ def test_submission_notebooks_are_valid_json_with_parseable_code():
                 ast.parse("".join(cell["source"]), filename=f"{name}:cell-{index}")
 
 
+def test_every_code_cell_has_a_detailed_markdown_introduction():
+    for name in EXPECTED:
+        notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
+        for index, cell in enumerate(notebook["cells"]):
+            if cell["cell_type"] != "code":
+                continue
+            assert index > 0
+            introduction = notebook["cells"][index - 1]
+            assert introduction["cell_type"] == "markdown"
+            text = "".join(introduction["source"]).strip()
+            assert text.startswith("## ")
+            assert len(text) >= 120
+
+
 def test_each_notebook_calls_one_canonical_workflow():
     for name in EXPECTED:
         notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
