@@ -137,11 +137,11 @@ Fourier neural operators
 (hFNOs). At inference, each new configuration only requires one reduced-resolution
 numerical-prior evolution, interpolation to the output grid and one
 FNO forward pass, without per-configuration neural-network
-retraining. Across $100$ Schwarzschild configurations, the hFNO
-achieves a mean relative $L^2$ field error of $1.85\%$ against the
-fine finite-difference reference. Its $k=4$ numerical-prior evolution
+retraining. Its $k=4$ numerical-prior evolution
 uses approximately one-sixteenth as many finite-difference point
-updates as the fine-grid evolution, while the median fundamental QNM
+updates as the fine-grid evolution. Across $100$ Schwarzschild configurations, the hFNO
+achieves a mean relative $L^2$ field error of $1.85\%$ against the
+fine finite-difference reference, whilst the median fundamental QNM
 frequency error against Leaver is $0.152\%$. Across $128$ Kerr
 configurations, the hFNO for the $(\ell,m,n)=(4,2,0)$ radial
 Teukolsky evolution achieves a median relative $L^2$ field error of
@@ -156,6 +156,10 @@ across black-hole parameter spaces.
 \singlespacing
 \setcounter{tocdepth}{2}
 \tableofcontents
+\clearpage
+\phantomsection
+\addcontentsline{toc}{section}{List of Tables}
+\listoftables
 \endgroup
 \clearpage
 
@@ -543,6 +547,9 @@ supplied through an external directory to repeat downstream evaluation
 without retraining.
 
 % =====================================================================
+\clearpage
+\section*{Appendices}
+\addcontentsline{toc}{section}{Appendices}
 \appendix
 \section{Finite-difference reference solver}\label{app:fd}
 
