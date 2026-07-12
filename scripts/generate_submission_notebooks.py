@@ -78,7 +78,7 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             RUN_STAGE = "all"
             RUN_DIR = Path("/content/qnm-runs/{workflow}") / RUN_MODE
             WORKFLOW = "{workflow}"
-            CPU_WORKERS = 2
+            CPU_WORKERS = 16  # adjust to available CPU cores and RAM
 
             MOUNT_GOOGLE_DRIVE = True
             SAVE_TO_DRIVE = True

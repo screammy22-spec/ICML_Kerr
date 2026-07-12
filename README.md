@@ -84,7 +84,7 @@ deliberately defining a new experiment.
 ```python
 RUN_MODE = "train"
 RUN_STAGE = "all"
-CPU_WORKERS = 2
+CPU_WORKERS = 16  # adjust to available CPU cores and RAM
 
 MOUNT_GOOGLE_DRIVE = True
 SAVE_TO_DRIVE = True
@@ -95,7 +95,7 @@ DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
 |---|---|---|
 | `RUN_MODE` | Selects `train` or `smoke` behavior | `"train"` |
 | `RUN_STAGE` | Runs the whole workflow or one known stage | `"all"` |
-| `CPU_WORKERS` | Controls parallel CPU corpus construction or QNM extraction | Start with `2`; increase only when host RAM permits |
+| `CPU_WORKERS` | Controls parallel CPU corpus construction or QNM extraction | Start with `16`; adjust to available CPU cores and RAM |
 | `MOUNT_GOOGLE_DRIVE` | Mounts persistent Google Drive storage | `True` for long runs |
 | `SAVE_TO_DRIVE` | Copies completed run outputs to the current Google account's Drive | `True` for long runs |
 | `DRIVE_EXPORT_ROOT` | Parent directory for optional exported run outputs | Keep the supplied path or choose another Drive folder |
@@ -348,12 +348,11 @@ during the preparation of this project. Representative uses included:
   cross-checking symbol consistency;
 - providing editorial feedback on report prose.
 
-All incorporated suggestions were reviewed by the author and revised where
+All incorporated suggestions were reviewed by myself and revised where
 necessary. Code changes were inspected and tested where applicable, citations
 and scientific statements were checked against primary sources, and numerical
 statements were checked against the documented project outputs. These tools
-were not treated as sources of numerical results or scientific evidence. The
-author made all final methodological, analytical and editorial decisions and
+were not treated as sources of numerical results or scientific evidence. I made all final methodological, analytical and editorial decisions and
 takes full responsibility for the code, results and report.
 
 ## Citation and licence
