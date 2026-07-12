@@ -67,3 +67,32 @@ def test_colab_requirements_preserve_compatible_runtime_packages():
     assert "matplotlib>=3.7,<3.11" in requirements
     assert "numpy==" not in requirements
     assert "scipy==" not in requirements
+
+
+def test_notebooks_use_mode_specific_smoke_output_paths():
+    expected_paths = {
+        "01_pinn_reproduction.ipynb": (
+            "outputs/pinn/smoke_zerilli_l2_paper/metrics.json",
+            "outputs/pinn/smoke_regge_wheeler_l2_paper/metrics.json",
+        ),
+        "02_enhanced_pinn.ipynb": (
+            "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
+        ),
+        "03_schwarzschild_hfno.ipynb": (
+            "outputs/workflow_smoke/schwarzschild-hfno/run/eval/summary.json",
+            "outputs/workflow_smoke/schwarzschild-hfno/run/eval/per_sample.json",
+        ),
+        "04_kerr_hfno.ipynb": ("RUN_DIR / \"output\"",),
+    }
+    for name, paths in expected_paths.items():
+        notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
+        text = "".join("".join(cell["source"]) for cell in notebook["cells"])
+        for path in paths:
+            assert path in text
+
+    schwarzschild = json.loads(
+        (REPO / "notebooks" / "03_schwarzschild_hfno.ipynb").read_text(encoding="utf-8")
+    )
+    text = "".join("".join(cell["source"]) for cell in schwarzschild["cells"])
+    assert "outputs/workflow_smoke/schwarzschild-hfno" in text
+    assert "No report figures are expected for this smoke workflow." in text

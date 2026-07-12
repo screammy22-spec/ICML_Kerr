@@ -351,14 +351,21 @@ def run_cell(module: str, function: str, extra_arguments: str = "") -> dict:
     )
 
 
-def figure_cell(paths: list[str]) -> dict:
+def figure_cell(paths: list[str], *, smoke_paths: list[str] | None = None) -> dict:
     """Return a cell that displays the requested figures when available."""
     rendered = repr(paths)
+    path_expression = (
+        rendered
+        if smoke_paths is None
+        else f'{repr(smoke_paths)} if RUN_MODE == "smoke" else {rendered}'
+    )
     return code(
         f"""
         from IPython.display import Image, display
 
-        figure_paths = {rendered}
+        figure_paths = {path_expression}
+        if not figure_paths:
+            print("No report figures are expected for this smoke workflow.")
         for relative in figure_paths:
             path = REPO_DIR / relative
             if path.is_file():
@@ -369,14 +376,21 @@ def figure_cell(paths: list[str]) -> dict:
     )
 
 
-def metric_cell(paths: list[str]) -> dict:
+def metric_cell(paths: list[str], *, smoke_paths: list[str] | None = None) -> dict:
     """Return a cell that prints selected JSON metric files."""
     rendered = repr(paths)
+    path_expression = (
+        rendered
+        if smoke_paths is None
+        else f'{repr(smoke_paths)} if RUN_MODE == "smoke" else {rendered}'
+    )
     return code(
         f"""
         import json
 
-        metric_paths = {rendered}
+        metric_paths = {path_expression}
+        if not metric_paths:
+            print("No additional reported metrics are expected for this smoke workflow.")
         for relative in metric_paths:
             path = REPO_DIR / relative
             print(f"\\n--- {{relative}} ---")
@@ -388,16 +402,29 @@ def metric_cell(paths: list[str]) -> dict:
     )
 
 
-def export_cell(paths: list[str], *, include_run_dir: bool = True) -> dict:
+def export_cell(
+    paths: list[str],
+    *,
+    include_run_dir: bool = True,
+    smoke_paths: list[str] | None = None,
+    export_group: str | None = None,
+) -> dict:
     """Return a cell for optional timestamped export to Google Drive."""
     rendered = repr(paths)
+    path_expression = (
+        rendered
+        if smoke_paths is None
+        else f'{repr(smoke_paths)} if RUN_MODE == "smoke" else {rendered}'
+    )
     run_line = "sources.append(RUN_DIR)" if include_run_dir else ""
+    destination_group = export_group or (Path(paths[0]).parts[1] if paths else "workflow")
     return code(
         f"""
         import shutil
         from datetime import datetime, timezone
 
-        sources = [REPO_DIR / relative for relative in {rendered}]
+        source_paths = {path_expression}
+        sources = [REPO_DIR / relative for relative in source_paths]
         {run_line}
         if SAVE_TO_DRIVE:
             if not MOUNT_GOOGLE_DRIVE:
@@ -405,7 +432,7 @@ def export_cell(paths: list[str], *, include_run_dir: bool = True) -> dict:
             timestamp = datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%SZ")
             destination = (
                 DRIVE_EXPORT_ROOT
-                / "{Path(paths[0]).parts[1] if paths else "workflow"}"
+                / "{destination_group}"
                 / timestamp
             )
             destination.mkdir(parents=True, exist_ok=False)
@@ -477,7 +504,11 @@ def main() -> None:
                 "outputs/qnm/zerilli_l2_paper/pinn_method2.json",
                 "outputs/qnm/regge_wheeler_l2_paper/pinn_method1.json",
                 "outputs/qnm/regge_wheeler_l2_paper/pinn_method2.json",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/pinn/smoke_zerilli_l2_paper/metrics.json",
+                "outputs/pinn/smoke_regge_wheeler_l2_paper/metrics.json",
+            ],
         ),
         figure_explanation(),
         figure_cell(
@@ -490,7 +521,13 @@ def main() -> None:
                 "outputs/pinn/regge_wheeler_l2_paper/curve_fitting.png",
                 "outputs/pinn/waveform_3d_full.png",
                 "outputs/pinn/waveform_3d_zoom.png",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/pinn/smoke_zerilli_l2_paper/snapshots.png",
+                "outputs/pinn/smoke_zerilli_l2_paper/error_heatmap.png",
+                "outputs/pinn/smoke_regge_wheeler_l2_paper/snapshots.png",
+                "outputs/pinn/smoke_regge_wheeler_l2_paper/error_heatmap.png",
+            ],
         ),
         export_explanation(),
         export_cell(
@@ -504,7 +541,12 @@ def main() -> None:
                 "outputs/pinn/waveform_3d_full.png",
                 "outputs/pinn/waveform_3d_zoom.png",
                 "outputs/background",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/pinn/smoke_zerilli_l2_paper",
+                "outputs/pinn/smoke_regge_wheeler_l2_paper",
+            ],
+            export_group="pinn",
         ),
     ]
     write_notebook("01_pinn_reproduction.ipynb", reproduction)
@@ -527,7 +569,10 @@ def main() -> None:
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method2.json",
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method4_two_mode.json",
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method5_2d_scan.json",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/metrics.json"
+            ],
         ),
         figure_explanation(),
         figure_cell(
@@ -538,7 +583,12 @@ def main() -> None:
                 "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k/ringdown_overlay.png",
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method4_stability.png",
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k/pinn_method5_2d_heatmap.png",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/snapshots.png",
+                "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/error_heatmap.png",
+                "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/loss.png",
+            ],
         ),
         export_explanation(),
         export_cell(
@@ -546,7 +596,9 @@ def main() -> None:
                 "outputs/pinn/zerilli_l2_greedy_f03_lbfgs30k",
                 "outputs/qnm/zerilli_l2_greedy_f03_lbfgs30k",
                 "outputs/fd/zerilli_l2_greedy_f03_lbfgs30k_fd.npz",
-            ]
+            ],
+            smoke_paths=["outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k"],
+            export_group="pinn",
         ),
     ]
     write_notebook("02_enhanced_pinn.ipynb", enhanced)
@@ -576,7 +628,11 @@ def main() -> None:
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/summary.json",
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/canonical_sweep.json",
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_m4end100.json",
-            ]
+            ],
+            smoke_paths=[
+                "outputs/workflow_smoke/schwarzschild-hfno/run/eval/summary.json",
+                "outputs/workflow_smoke/schwarzschild-hfno/run/eval/per_sample.json",
+            ],
         ),
         markdown(
             """
@@ -589,7 +645,10 @@ def main() -> None:
             should identify the source file and field name explicitly.
             """
         ),
-        metric_cell(["outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json"]),
+        metric_cell(
+            ["outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_te100.json"],
+            smoke_paths=[],
+        ),
         figure_explanation(),
         figure_cell(
             [
@@ -597,7 +656,8 @@ def main() -> None:
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error_baseline.png",
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error.png",
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_ringdown_xq10.png",
-            ]
+            ],
+            smoke_paths=[],
         ),
         export_explanation(),
         export_cell(
@@ -605,7 +665,9 @@ def main() -> None:
                 "outputs/hybrid/fno_sw_gate_s1em3_t100",
                 "outputs/hybrid/dataset_sw_k4_t100.npz",
                 "outputs/hybrid/dataset_sw_k2_t100.npz",
-            ]
+            ],
+            smoke_paths=["outputs/workflow_smoke/schwarzschild-hfno"],
+            export_group="hybrid",
         ),
     ]
     write_notebook("03_schwarzschild_hfno.ipynb", schwarzschild)
