@@ -84,7 +84,7 @@ deliberately defining a new experiment.
 ```python
 RUN_MODE = "train"
 RUN_STAGE = "all"
-CPU_WORKERS = 16  # adjust to available CPU cores and RAM
+CPU_WORKERS = 8  # adjust to available CPU cores and RAM
 
 MOUNT_GOOGLE_DRIVE = True
 SAVE_TO_DRIVE = True
@@ -95,7 +95,7 @@ DRIVE_EXPORT_ROOT = Path("/content/drive/MyDrive/QNM_submission_runs")
 |---|---|---|
 | `RUN_MODE` | Selects `train` or `smoke` behavior | `"train"` |
 | `RUN_STAGE` | Runs the whole workflow or one known stage | `"all"` |
-| `CPU_WORKERS` | Controls parallel CPU corpus construction or QNM extraction | Start with `16`; adjust to available CPU cores and RAM |
+| `CPU_WORKERS` | Controls parallel CPU corpus construction or QNM extraction | Start with `8`; adjust to available CPU cores and RAM |
 | `MOUNT_GOOGLE_DRIVE` | Mounts persistent Google Drive storage | `True` for long runs |
 | `SAVE_TO_DRIVE` | Copies completed run outputs to the current Google account's Drive | `True` for long runs |
 | `DRIVE_EXPORT_ROOT` | Parent directory for optional exported run outputs | Keep the supplied path or choose another Drive folder |

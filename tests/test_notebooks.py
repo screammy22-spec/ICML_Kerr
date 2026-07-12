@@ -45,7 +45,7 @@ def test_each_notebook_calls_one_canonical_workflow():
         assert "qnm_ringdown.workflows" in text
         assert "RUN_MODE" in text
         assert "RUN_STAGE" in text
-        assert "CPU_WORKERS = 16  # adjust to available CPU cores and RAM" in text
+        assert "CPU_WORKERS = 8  # adjust to available CPU cores and RAM" in text
         assert "gitlab.developers.cam.ac.uk" in text
         assert 'REVISION = "main"' in text
         assert "replace with the final immutable tag" not in text
