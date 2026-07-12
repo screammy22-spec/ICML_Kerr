@@ -28,10 +28,11 @@ environment, hardware, outputs and stage timings for each run.
 ## How to use this repository
 
 The supported route for running a complete model is one of the four notebooks
-in `notebooks/`. They are designed for **Google Colab with an A100 GPU
-runtime**. The notebooks install the required software, call the versioned
-workflow package and collect the generated fields, checkpoints, metrics,
-figures and run manifest.
+in `notebooks/`. They are designed for a **high-memory CUDA environment**, with
+Colab A100 High-RAM or a G4-class runtime recommended for full training. The
+notebooks install the required software, call the versioned workflow package
+and collect the generated fields, checkpoints, metrics, figures and run
+manifest.
 
 Use the local command-line interface for inspecting workflows, verifying the
 supplied results and running structural tests. Full model training is not
@@ -59,9 +60,11 @@ Open the required notebook from the table above, then choose **Open in Colab**.
 The four notebooks are numbered in the recommended reading order, but they are
 independent workflows and do not need to be run sequentially.
 
-### 2. Select the A100 runtime
+### 2. Select a high-memory GPU runtime
 
-In Colab, select:
+For full training in Colab, prefer an **A100 GPU with the High-RAM runtime
+shape**. Where available outside Colab, a **G4-class high-memory CUDA
+environment** is also suitable. In Colab, select:
 
 ```text
 Runtime > Change runtime type > Hardware accelerator > GPU > A100
@@ -72,6 +75,8 @@ differentiation and long L-BFGS phases. The hFNOs operate on full space-time
 tensors. The Kerr workflow is the most demanding and its batch-8 configuration
 may exceed 40 GiB on some GPU tiers. The notebook prints the detected GPU and
 memory before training and warns when the full Kerr configuration may not fit.
+Smoke mode uses reduced workloads and can be run on a smaller compatible CUDA
+GPU, but it does not validate full-training memory capacity.
 
 Do not continue with a full `train` run if the notebook reports that CUDA is
 unavailable.
@@ -276,7 +281,7 @@ neural-operator forward pass.
 configs/                    reported Schwarzschild configurations
 docs/                       pipeline, figure-lineage and compute documentation
 kerr/                       Kerr solver, configuration, scripts and compact results
-notebooks/                  four Colab A100 workflow entry points
+notebooks/                  four high-memory GPU workflow entry points
 outputs/                    compact tracked metrics and report figures
 report/                     final PDFs and report/src/ LaTeX sources
 requirements/               Colab dependency overlay

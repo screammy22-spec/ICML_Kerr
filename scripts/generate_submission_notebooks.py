@@ -54,6 +54,10 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             `train` rebuilds the workflow from its declared configurations.
             `smoke` validates the execution path at reduced settings; its
             outputs are not used in the report.
+
+            For full training, prefer a Colab A100 with the High-RAM runtime
+            shape or a G4-class high-memory CUDA environment where available.
+            Smoke mode can use a smaller compatible CUDA GPU.
             """
         ),
         markdown(

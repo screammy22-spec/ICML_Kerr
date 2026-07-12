@@ -43,6 +43,8 @@ def test_each_notebook_calls_one_canonical_workflow():
         notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
         text = "".join("".join(cell["source"]) for cell in notebook["cells"])
         assert "qnm_ringdown.workflows" in text
+        assert "Colab A100 with the High-RAM runtime" in text
+        assert "G4-class high-memory CUDA environment" in text
         assert "RUN_MODE" in text
         assert "RUN_STAGE" in text
         assert "CPU_WORKERS = 8  # adjust to available CPU cores and RAM" in text
