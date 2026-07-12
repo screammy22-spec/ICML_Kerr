@@ -651,8 +651,8 @@ def main() -> None:
                 "outputs/hybrid/fno_sw_gate_s1em3_t100/eval/protocol1_xq10_m4end100.json",
             ],
             smoke_paths=[
-                "outputs/workflow_smoke/schwarzschild-hfno/run/eval/summary.json",
-                "outputs/workflow_smoke/schwarzschild-hfno/run/eval/per_sample.json",
+                "outputs/workflow_smoke/schwarzschild_hfno/run/eval/summary.json",
+                "outputs/workflow_smoke/schwarzschild_hfno/run/eval/per_sample.json",
             ],
         ),
         markdown(
@@ -687,7 +687,7 @@ def main() -> None:
                 "outputs/hybrid/dataset_sw_k4_t100.npz",
                 "outputs/hybrid/dataset_sw_k2_t100.npz",
             ],
-            smoke_paths=["outputs/workflow_smoke/schwarzschild-hfno"],
+            smoke_paths=["outputs/workflow_smoke/schwarzschild_hfno"],
             export_group="hybrid",
         ),
     ]

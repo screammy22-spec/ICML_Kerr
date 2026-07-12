@@ -79,8 +79,8 @@ def test_notebooks_use_mode_specific_smoke_output_paths():
             "outputs/pinn/smoke_zerilli_l2_greedy_f03_lbfgs30k/metrics.json",
         ),
         "03_schwarzschild_hfno.ipynb": (
-            "outputs/workflow_smoke/schwarzschild-hfno/run/eval/summary.json",
-            "outputs/workflow_smoke/schwarzschild-hfno/run/eval/per_sample.json",
+            "outputs/workflow_smoke/schwarzschild_hfno/run/eval/summary.json",
+            "outputs/workflow_smoke/schwarzschild_hfno/run/eval/per_sample.json",
         ),
         "04_kerr_hfno.ipynb": ("RUN_DIR / \"output\"",),
     }
@@ -94,5 +94,5 @@ def test_notebooks_use_mode_specific_smoke_output_paths():
         (REPO / "notebooks" / "03_schwarzschild_hfno.ipynb").read_text(encoding="utf-8")
     )
     text = "".join("".join(cell["source"]) for cell in schwarzschild["cells"])
-    assert "outputs/workflow_smoke/schwarzschild-hfno" in text
+    assert "outputs/workflow_smoke/schwarzschild_hfno" in text
     assert "No report figures are expected for this smoke workflow." in text
