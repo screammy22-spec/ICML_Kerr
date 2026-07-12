@@ -12,6 +12,11 @@ EXPECTED = {
 
 
 def test_submission_notebooks_are_valid_json_with_parseable_code():
+    """Validate notebook schema, metadata, and Python syntax for all entry points.
+
+    This catches malformed generated JSON or code before a Colab runtime reaches
+    dependency installation or an expensive scientific stage.
+    """
     for name in EXPECTED:
         path = REPO / "notebooks" / name
         notebook = json.loads(path.read_text(encoding="utf-8"))
@@ -25,6 +30,11 @@ def test_submission_notebooks_are_valid_json_with_parseable_code():
 
 
 def test_every_code_cell_has_a_detailed_markdown_introduction():
+    """Require substantive Markdown guidance immediately before every code cell.
+
+    The generated notebooks should explain each operation and its limitations
+    before asking a reviewer to execute it.
+    """
     for name in EXPECTED:
         notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
         for index, cell in enumerate(notebook["cells"]):
@@ -39,6 +49,11 @@ def test_every_code_cell_has_a_detailed_markdown_introduction():
 
 
 def test_each_notebook_calls_one_canonical_workflow():
+    """Protect shared setup, security, hardware, and workflow-entry contracts.
+
+    Each notebook must call the canonical package, authenticate without embedding
+    secrets, preserve Colab's numerical stack, and use the documented controls.
+    """
     for name in EXPECTED:
         notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
         text = "".join("".join(cell["source"]) for cell in notebook["cells"])
@@ -61,6 +76,11 @@ def test_each_notebook_calls_one_canonical_workflow():
 
 
 def test_colab_requirements_preserve_compatible_runtime_packages():
+    """Ensure Colab keeps a coherent preinstalled numerical binary stack.
+
+    Compatible ranges avoid replacing already-loaded NumPy, SciPy, and
+    Matplotlib binaries while project-specific packages remain reproducible.
+    """
     requirements = (REPO / "requirements" / "colab.txt").read_text(encoding="utf-8")
     assert "numpy>=1.25,<3" in requirements
     assert "scipy>=1.10,<2" in requirements
@@ -70,6 +90,11 @@ def test_colab_requirements_preserve_compatible_runtime_packages():
 
 
 def test_notebooks_use_mode_specific_smoke_output_paths():
+    """Verify each notebook inspects the outputs its smoke workflow creates.
+
+    Mode-specific paths prevent successful reduced runs from reporting false
+    missing-file warnings or exporting unrelated full-training products.
+    """
     expected_paths = {
         "01_pinn_reproduction.ipynb": (
             "outputs/pinn/smoke_zerilli_l2_paper/metrics.json",
@@ -82,7 +107,7 @@ def test_notebooks_use_mode_specific_smoke_output_paths():
             "outputs/workflow_smoke/schwarzschild_hfno/run/eval/summary.json",
             "outputs/workflow_smoke/schwarzschild_hfno/run/eval/per_sample.json",
         ),
-        "04_kerr_hfno.ipynb": ("RUN_DIR / \"output\"",),
+        "04_kerr_hfno.ipynb": ('RUN_DIR / "output"',),
     }
     for name, paths in expected_paths.items():
         notebook = json.loads((REPO / "notebooks" / name).read_text(encoding="utf-8"))
