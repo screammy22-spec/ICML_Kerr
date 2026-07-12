@@ -48,6 +48,7 @@ def test_each_notebook_calls_one_canonical_workflow():
         assert "CPU_WORKERS = 16  # adjust to available CPU cores and RAM" in text
         assert "gitlab.developers.cam.ac.uk" in text
         assert 'REVISION = "main"' in text
+        assert "replace with the final immutable tag" not in text
         assert 'userdata.get("GITLAB_TOKEN")' in text
         assert 'checkout_target = f"origin/{REVISION}" if REVISION == "main" else REVISION' in text
         assert 'repository_source = str(REPO_DIR / "src")' in text

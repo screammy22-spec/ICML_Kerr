@@ -104,8 +104,8 @@ The repository is private. In Colab, open **Secrets**, add a rotated GitLab
 token as `GITLAB_TOKEN`, enable notebook access to that secret, and ensure the
 token's GitLab user has `read_repository` access to the project. The notebook
 uses the secret only for Git operations and never writes it to the clone URL or
-repository. During final submission, `REVISION` will be changed from `main` to
-the accepted immutable release tag.
+repository. The submission notebooks intentionally check out `main`, and each
+workflow manifest records the exact resolved commit SHA.
 
 ### 4. Run the notebook from top to bottom
 
@@ -348,12 +348,13 @@ during the preparation of this project. Representative uses included:
   cross-checking symbol consistency;
 - providing editorial feedback on report prose.
 
-All incorporated suggestions were reviewed by myself and revised where
+All incorporated suggestions were reviewed by me and revised where
 necessary. Code changes were inspected and tested where applicable, citations
 and scientific statements were checked against primary sources, and numerical
 statements were checked against the documented project outputs. These tools
-were not treated as sources of numerical results or scientific evidence. I made all final methodological, analytical and editorial decisions and
-takes full responsibility for the code, results and report.
+were not treated as sources of numerical results or scientific evidence. I
+made all final methodological, analytical and editorial decisions and take
+full responsibility for the code, results and report.
 
 ## Citation and licence
 

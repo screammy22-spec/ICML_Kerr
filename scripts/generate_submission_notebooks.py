@@ -72,7 +72,7 @@ def common_cells(workflow: str, run_label: str, notes: str) -> list[dict]:
             from pathlib import Path
 
             REPOSITORY_URL = "https://gitlab.developers.cam.ac.uk/phy/data-intensive-science-mphil/assessments/projects/ycc44.git"
-            REVISION = "main"  # replace with the final immutable tag after acceptance
+            REVISION = "main"
             REPO_DIR = Path("/content/ycc44")
             RUN_MODE = "train"       # train | smoke
             RUN_STAGE = "all"
