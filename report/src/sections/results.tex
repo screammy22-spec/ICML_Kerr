@@ -3,7 +3,7 @@
 % =============================================================
 \section{Results}\label{sec:results}
 
-We report four numerical tests. The first two revisit
+We report four different models. The first two revisit
 the Schwarzschild finite-radius problem, first as a reproduction of
 \citet{Patel2024pinn} and then with the enhanced
 forward PINN. The third test evaluates the Schwarzschild hFNO on the
@@ -18,8 +18,7 @@ errors. Field errors are measured against the FD reference for the
 Schwarzschild experiments and against the fine hyperboloidal
 reference field for Kerr. The Schwarzschild QNM errors use
 $M\omega_0^R = 0.3737$ and $\tau_0/M = 11.241$. Schwarzschild
-waveforms are sampled at fixed code coordinate $\xq=10$, equal to
-$10\,M$ for the canonical $M=1$ configuration.
+waveforms are sampled at fixed code coordinate $\xq=10\,M$, for the canonical $M=1$ configuration.
 Kerr errors use the spin-dependent Leaver value of the $(4,2,0)$ mode
 at $\scri$. Per-estimator results and plateau scans appear below and
 in Appendix~\ref{app:supp}.
@@ -29,10 +28,7 @@ in Appendix~\ref{app:supp}.
 \caption{Principal field and QNM results. Configuration-set rows
 report median QNM errors; the Schwarzschild field error is a mean and
 the Kerr field error a median. Kerr relative $L^2$ error is reported
-without RMSD because each complex field is rescaled per configuration. 'Canonical'
-indicates the Schwarzschild $\ell=2$ configuration with
-initial data $A_0=1$, $x_0=4\,M$, $\sigma_0=5\,M$, and observer at
-$x_q=10\,M$.}
+without RMSD because each complex field is rescaled per configuration.}
 \label{tab:results-summary}
 \footnotesize
 \setlength{\tabcolsep}{1pt}
@@ -108,7 +104,7 @@ $3.77\times 10^{-3}$.}
 \includegraphics[width=0.80\textwidth]{../../outputs/pinn/zerilli_l2_paper/curve_fitting.png}\\[0.4em]
 \includegraphics[width=0.80\textwidth]{../../outputs/pinn/regge_wheeler_l2_paper/curve_fitting.png}
 \caption{Reproduction ringdown at $\xq=10\,M$, following
-the comparison style of \citet[Fig.~6]{Patel2024pinn}.
+the comparison style of \citet[Figure~6]{Patel2024pinn}.
 The plotted quantity is $|\Phi(\xq,t)|$ on a logarithmic vertical
 axis. The Leaver damped sinusoid is shown with the M1 and M2
 reconstructions from the FD and PINN fields. In the legend,
@@ -131,26 +127,26 @@ Adam to L-BFGS transition. Top: Zerilli. Bottom: Regge--Wheeler.}
 
 \FloatBarrier
 
-\paragraph{Field accuracy.} At matched settings, the Zerilli and
-Regge--Wheeler PINNs reach \textbf{$2.61\%$ and $2.67\%$ relative
-$L^2$ error} (RMSD $3.68\times10^{-3}$ and
-$3.77\times10^{-3}$), compared with $28.06\%$ and $23.59\%$ in
-\citet[Table~2]{Patel2024pinn}. These factors of approximately $11$
-and $9$ were obtained using double-precision training and the outgoing
-initial velocity described in Sec.~\ref{sec:fwd-pinn}; their
-individual contributions were not isolated. The remaining error is
-concentrated on the outgoing wavefront.
+\paragraph{Field accuracy.} The reproduced Zerilli and
+Regge--Wheeler PINNs achieved $2.61\%$ and $2.67\%$ relative
+$L^2$ field error (RMSD $3.68\times10^{-3}$ and
+$3.77\times10^{-3}$), approximately one order of magnitude below the
+$28.06\%$ and $23.59\%$ reported by \citet[Table~2]{Patel2024pinn}. 
+This could be attributed to our double precision training described in Sec.~\ref{sec:fwd-pinn}.
 
-\paragraph{QNM accuracy.} Table~\ref{tab:repro-qnm} compares M1 and
-M2 with \citet[Table~3]{Patel2024pinn}. Frequencies agree at the
-one-to-two-percent level, while the M2 damping-time error improves
-from $14.42\%$ to $1.27\%$ for Zerilli and from $5.39\%$ to
-$1.56\%$ for Regge--Wheeler.
+\paragraph{QNM accuracy.} M1 and M2 recover the fundamental frequency
+to within $1.97\%$ in both parity sectors. The largest improvement
+over \citet[Table~3]{Patel2024pinn} occurs in the M2 damping time,
+whose error changes from $14.42\%$ to $1.27\%$ for Zerilli and from
+$5.39\%$ to $1.56\%$ for Regge--Wheeler. The order-of-magnitude field
+improvement is not mirrored uniformly in the QNM estimates; their
+accuracy depends on the phase and decay of the observer waveform, not
+on global field error alone.
 
 \begin{table}[!htbp]
 \centering
 \caption{Per-estimator QNM errors for the reproduced PINNs, FD
-references and \citet[Table~3]{Patel2024pinn}. Patel et al. use the
+references and \citet[Table~3]{Patel2024pinn}. \citet[Table~3]{Patel2024pinn} used the
 rounded reference $M\omega_0=0.374$; boldface marks the damping-time
 improvements.}
 \label{tab:repro-qnm}
@@ -174,7 +170,7 @@ Regge--Wheeler & M2 & $1.97$ & $\mathbf{1.56}$ & $2.24$ & $2.74$ & $2.51$ & $5.3
 \end{tabular}
 \end{table}
 
-\paragraph{Isospectral consistency.} The M2 damping-time estimates
+\paragraph{Isospectral consistency.} The damping-time estimates
 for the two parity sectors are consistent with their shared QNM spectrum
 \citep{Chandrasekhar1975}. We therefore use the Zerilli equation for
 the remaining Schwarzschild experiments.
@@ -186,10 +182,10 @@ the remaining Schwarzschild experiments.
 \label{sec:res-fwd}
 
 With the same architecture and loss weights, the enhanced PINN doubles
-the L-BFGS budget and replaces uniform resampling with
+the L-BFGS iterations and replaces uniform resampling with
 residual-greedy sampling (Sec.~\ref{sec:fwd-pinn}). Unlike the
 reconstructed waveforms shown by \citet{Patel2024pinn} and in our
-reproduction ringdown plots (Fig.~\ref{fig:repro-ringdown}), here we
+reproduction ringdown plots (Figure~\ref{fig:repro-ringdown}), here we
 plot only the PINN's learned waveform directly, without any post-hoc
 waveform reconstruction. This is for better visual clarity.
 
@@ -202,7 +198,7 @@ times. Top panels show $\Phi(x,t)$ at
 $t/M\in\{10,20,30,40\}$. The PINN and FD curves are visually
 indistinguishable on this scale. Bottom panels show
 $|\Phi_\theta - \Phi_{\mathrm{FD}}|$ at the same times, with the
-largest snapshot-time differences concentrated near the wavefronts.}
+largest snapshot-time differences concentrated near the wavefronts. Note the different vertical scale of the absolute difference plots from the reproduction and hFNO runs.}
 \label{fig:fwd-field}
 \end{figure}
 
@@ -214,7 +210,7 @@ $|\Phi_\theta - \Phi_{\mathrm{FD}}|$ on
 $x\in[-50,150]$ and $t\in[0,50]$, shown on a shared logarithmic
 colour scale. The largest visible errors follow the wavefront
 characteristics, consistent with the snapshot differences in
-Fig.~\ref{fig:fwd-field}.}
+Figure~\ref{fig:fwd-field}.}
 \label{fig:fwd-heatmap}
 \end{figure}
 
@@ -247,12 +243,12 @@ series to produce the entries of Table~\ref{tab:fwd-qnm}.}
 \FloatBarrier
 
 \paragraph{Field accuracy.} The enhanced PINN reaches
-\textbf{$0.58\%$ relative $L^2$ error} and RMSD
+$0.58\%$ relative $L^2$ error and RMSD
 $8.17\times10^{-4}$ against the FD reference. This is a factor of
 approximately $50$ smaller than the $28.06\%$ reported by
 \citet[Table~2]{Patel2024pinn} and improves on the $2.61\%$
 reproduction. The remaining error follows the wavefronts in
-Figs.~\ref{fig:fwd-field} and~\ref{fig:fwd-heatmap}.
+Figures~\ref{fig:fwd-field} and~\ref{fig:fwd-heatmap}.
 
 \paragraph{QNM accuracy.} Table~\ref{tab:fwd-qnm} reports M1--M5;
 Appendix~\ref{app:supp-plateau} gives the plateau diagnostics.
@@ -281,15 +277,14 @@ M5 & $0.23$ & $3.91$ & $0.220$ & $4.87$ \\
 \end{tabular}
 \end{table}
 
-M4 gives the reported frequency error, $0.029\%$, whereas M2 gives
-the reported damping-time error, $1.99\%$. M3 is ill-conditioned on
-this waveform and selects poles with fitted amplitudes near machine
-precision. The
-M4 frequency spread ($0.054\%$) exceeds its central-value bias,
-indicating fit-window sensitivity; for damping time, the $0.2\%$
-spread is well below the $2.65\%$ bias, which is consistent with
-residual error in the PINN waveform or inadequacy of the two-mode
-template.
+M4 gives the reported frequency error of $0.029\%$, while its relative
+plateau spread is $0.054\%$. The fit-window scan therefore supports
+sub-$0.1\%$ frequency accuracy, rather than $0.029\%$ precision across
+windows. M2 gives the reported damping-time error of $1.99\%$. For M4,
+the $0.2\%$ damping-time spread is well below its $2.65\%$ error, so
+fit-window variation alone does not explain the discrepancy. M3 is
+ill-conditioned for this waveform and returns poles with near-zero
+fitted amplitudes.
 
 \FloatBarrier
 
@@ -298,8 +293,8 @@ template.
 \label{sec:res-hyb}
 
 We evaluate the Schwarzschild hFNO on the canonical configuration
-$(M,x_0,\sigma)=(1,4,5)$ and an independent set of $100$
-Schwarzschild configurations. Field errors are measured against the
+$(M,x_0,\sigma)=(1,4,5)$ and on $100$ unseen configurations sampled
+within the training parameter ranges. Field errors are measured against the
 fine FD reference field, and QNMs are extracted at $\xq=10\,M$ using
 Table~\ref{tab:qnm-windows}.
 
@@ -333,7 +328,7 @@ characteristics and in a low-amplitude late-time component.}
 \includegraphics[width=0.92\textwidth]{../../outputs/hybrid/fno_sw_gate_s1em3_t100/figs/hybrid_pointwise_error_baseline.png}
 \caption{Numerical-prior pointwise error on the canonical
 configuration, shown on the same logarithmic colour scale as
-Fig.~\ref{fig:hyb-heatmap}. The under-resolved $k=4$ prior leaves
+Figure~\ref{fig:hyb-heatmap}. The under-resolved $k=4$ prior leaves
 coherent second-order dispersion bands after quintic upsampling.}
 \label{fig:hyb-heatmap-base}
 \end{figure}
@@ -356,30 +351,36 @@ numerical prior and the hFNO prediction. The lower panel shows
 $|\Phi|$ on a logarithmic vertical axis, where the late-time
 discrepancy that limits the damping-time extraction becomes visible.
 The canonical plateau diagnostics are shown in
-Figs.~\ref{fig:hyb-plateau-m4} and~\ref{fig:hyb-plateau-m5}.}
+Figures~\ref{fig:hyb-plateau-m4} and~\ref{fig:hyb-plateau-m5}.}
 \label{fig:hyb-ringdown-xq10}
 \end{figure}
 
 \FloatBarrier
 
 \paragraph{Field accuracy.} On the canonical configuration the
-Schwarzschild hFNO reaches \textbf{$1.24\%$ relative $L^2$ error}
+Schwarzschild hFNO reaches $1.24\%$ relative $L^2$ error
 and RMSD $1.70\times10^{-3}$, compared with $11.20\%$ and
-$1.53\times10^{-2}$ for the numerical prior. Under the reported cubic
-population-evaluation protocol, the mean relative $L^2$ error across
+$1.53\times10^{-2}$ for the numerical prior. The higher field error compared to the Enhanced PINN on the 
+canonical configuration is due to the hFNO's doubled time domain which was chosen to allow for better QNM fits. 
+The mean relative $L^2$ error across
 $100$ configurations is \textbf{$1.85\%$}, compared with $13.39\%$
 for the prior, and the field MSE falls by a factor of $46$.
-The remaining error follows the wavefronts and late-time ringdown.
+The correction removes most of the bands of
+numerical dispersion error around the wavefronts. The strong correlation
+between $d_{\mathrm{idx}}$ and prior error ($r=0.921$) in
+\autoref{fig:hyb-grad} shows that the gradient gate assigns its largest
+weights where the prior error is greatest. The test-set mean demonstrates the hFNO's
+generalisation within the sampled parameter ranges.
 
 \paragraph{QNM accuracy.} Across $100$ configurations, the median M4
 frequency and damping-time errors are $0.152\%$ and $0.528\%$,
 compared with fine-reference extraction errors of $0.064\%$ and
-$0.092\%$. The excess
-damping-time error is consistent with the late-time residual in
-Fig.~\ref{fig:hyb-ringdown-xq10}. On the canonical configuration, M5
-gives \textbf{$0.047\%$ frequency error} and M4 gives
-\textbf{$1.31\%$ damping-time error} using the $t\simeq80\,M$
-usable-signal cutoff.
+$0.092\%$.  The larger damping-time discrepancy is consistent with the late-time error
+in \autoref{fig:hyb-ringdown-xq10}, where the signal amplitude is
+smallest. On the canonical configuration, M5
+gives $0.047\%$ frequency error and M4 gives
+$1.31\%$ damping-time error using the $t\simeq80\,M$
+usable-signal cutoff. 
 
 \begin{table}[!htbp]
 \centering
@@ -413,8 +414,8 @@ M5 & $0.250$ & $1.37$ & $0.138$ & $1.09$ \\
 \label{sec:res-kerr}
 
 We evaluate the Kerr hFNO for the $(4,2,0)$ radial Teukolsky evolution
-on an independent set of $128$ configurations spanning
-$a/M\in[0,0.95]$.\footnote{Loss plots unavailable due to CSD3 outage.} Field errors use the $N=801$ fine radial reference,
+on $128$ unseen configurations spanning $a/M\in[0,0.95]$.\footnote{Loss plots unavailable due to CSD3 outage.} 
+Field errors use the $N=801$ fine radial reference,
 and QNM errors are measured against Leaver from the waveform at
 $\scri$.
 
@@ -522,22 +523,23 @@ Appendix~\ref{app:kerr-extractors}.}
 median relative $L^{2}$ error decreases from $59.5\%$ for the
 numerical prior to $0.78\%$ for the Kerr hFNO. This is a factor-of-$77$
 reduction. The hFNO bin median rises modestly from $0.70\%$ at low spin
-to $1.08\%$ in the high-spin bin. The Richardson-extrapolated field
-has a median relative $L^2$ error of $0.008\%$, well below the hFNO
-error. The hFNO approximation error therefore dominates the
-$0.008\%$ Richardson-extrapolation error.
+to $1.08\%$ in the high-spin bin. The hFNO therefore maintains near-percent field accuracy across the
+tested spin range despite the increasing prior error. The pointwise
+error heatmaps show that most of the prompt-response error is removed, while a
+lower-amplitude late-time error remains.
 
-\paragraph{QNM accuracy.} The median hFNO frequency error against
-Leaver remains below $0.53\%$ in every spin bin. QNM errors are
-reported for the hFNO and fine reference fields only. Across the
-$128$ configurations, the median frequency errors are $0.33\%$ for
-the hFNO and $0.05\%$ for the fine reference field. In the high-spin
-bin, the corresponding errors are $0.38\%$ and $0.02\%$. The median
-damping-time errors across all configurations are $1.52\%$ and
-$0.27\%$, respectively. Appendix~\ref{app:kerr-extractors} reports
-the complete results for every extractor. The late-time residual in
-Fig.~\ref{fig:kerr-ringdown} is consistent with the gridwise MSE
-giving greater weight to the high-amplitude burst than to the
-low-amplitude exponential tail.
+\paragraph{QNM accuracy.} 
+The median hFNO frequency error
+against Leaver remains below $0.53\%$ in every spin bin, with
+$0.33\%$ over all $128$ configurations and $0.38\%$ in the
+highest-spin bin; the full-set fine-reference value is $0.05\%$.
+The corresponding damping-time errors are $1.52\%$ and $0.27\%$.
+Frequency is therefore recovered more accurately than damping time.
+\autoref{fig:kerr-ringdown} shows that a late-time error floor
+appears only after the main oscillatory signal has decayed. Such
+low-amplitude errors contribute little to the hFNO's uniform MSE but directly
+affect the measured decay rate, explaining the larger damping-time
+error. Appendix~\ref{app:kerr-extractors} reports the complete results
+for every estimator.
 
 \FloatBarrier

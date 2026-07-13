@@ -118,7 +118,7 @@ University of Cambridge
 \vspace{0.8cm}
 
 11 July 2026\\[0.35cm]
-\textbf{Word count: 6,924}
+\textbf{Word count: 6,957}
 
 \end{titlepage}
 \hypersetup{pageanchor=true}
@@ -258,7 +258,7 @@ neural operators for the Schwarzschild Zerilli equation and a Kerr
 radial Teukolsky evolution of the $(4,2,0)$ mode. The models are
 trained separately across Schwarzschild mass and initial-data
 parameters and across Kerr spin and initial-pulse parameters. At
-inference, each new configuration requires one reduced-resolution numerical-prior
+inference, each new configuration requires a computationally cheaper numerical-prior
 evolution, interpolation to the output grid and one FNO forward pass,
 without per-configuration neural-network retraining. The Schwarzschild
 $k=4$ prior uses approximately one-sixteenth as many finite-difference
@@ -341,7 +341,7 @@ and vanishes in both asymptotic regions,
 \end{equation}
 Thus Eq.~\eqref{eq:zerilli} describes scattering from a finite
 potential barrier near the photon sphere
-(Figs.~\ref{fig:bg-potential} and~\ref{fig:bg-tortoise}), with
+(Figures~\ref{fig:bg-potential} and~\ref{fig:bg-tortoise}), with
 asymptotically free propagation at the horizon and infinity.
 Its resonant response appears as quasinormal ringdown. We use
 this classical reduction without modification
@@ -481,7 +481,7 @@ and the $a m$ term in $K$, coupling the complex spectrum to the
 spin and azimuthal number. As $a \to 0$,
 Eq.~\eqref{eq:teukolsky} reduces to the Bardeen--Press form and
 recovers the Regge--Wheeler and Zerilli QNM spectrum. For the
-prograde modes shown in Fig.~\ref{fig:kerr-spectrum}, both
+prograde modes shown in Figure~\ref{fig:kerr-spectrum}, both
 $M\omega_R$ and $\tau/M$ increase with spin, so an hFNO trained
 across spin must represent this dependence.
 

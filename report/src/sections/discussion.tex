@@ -3,73 +3,64 @@
 % =============================================================
 \section{Discussion}\label{sec:discussion}
 
-\paragraph{Schwarzschild and Kerr field errors.}
-The hFNO is our principal contribution, combining a
-reduced-resolution numerical prior with correction operators trained
-separately on the Schwarzschild and Kerr parameter sets. The coarse
-finite-difference solve enforces the propagation, scattering and
-boundary treatment of each perturbation equation, while the neural
-operator corrects the discretisation error introduced by
-under-resolution. Neither hFNO requires per-configuration
-neural-network optimisation.
+\paragraph{From single solutions to parameter families.}
+The PINN experiments show that one Schwarzschild initial-boundary-value
+problem can be solved accurately and that the training strategy matters
+even at fixed architecture. Each trained PINN nevertheless represents
+only one configuration. The hFNO instead learns a discretisation-error
+correction across a parameter family, amortising neural training over
+new configurations.
 
 \paragraph{Evidence from Schwarzschild and Kerr.}
-Across the Schwarzschild configurations, the hFNO reduces the mean
-relative $L^2$ error from $13.39\%$ to $1.85\%$ and the field MSE by
-a factor of $46$. Figure~\ref{fig:hyb-grad} shows a correlation
-$r=0.921$ between $d_{\mathrm{idx}}$ and numerical-prior error, which
-is concentrated near propagating wavefronts. For the Kerr radial
-Teukolsky evolution, the median relative $L^2$ error falls from
-$59.5\%$ to $0.78\%$, and the high-spin median frequency
-error against Leaver is $0.38\%$. The
-Richardson-extrapolated field has a median relative $L^2$ error of
-$0.008\%$, below the hFNO error.
+The coarse numerical prior provides wave propagation, potential scattering
+and boundary treatment, leaving the FNO to learn the error introduced by
+reduced resolution and interpolation. For Schwarzschild, the correction
+removes most of the numerical dispersion error around the wavefronts,
+where the prior error is largest. For Kerr, the prior error increases
+substantially with spin while the hFNO error remains near $1\%$.
+These results support the central design choice for both the
+real-valued Zerilli and complex-valued Teukolsky fields: retain the
+numerical evolution and learn its discretisation error, following the
+established strategy for hybrid numerical--neural solvers
+\citep{Um2020solverloop,Kochkov2021mlcfd}. At inference, the hFNOs require one reduced-resolution evolution,
+interpolation and one FNO evaluation, all of which are computationally inexpensive compared to fine solves. 
 
-\paragraph{QNM extraction.}
-Across the Schwarzschild configurations, M4 gives a median frequency
-error of $0.152\%$ against Leaver. For the Kerr radial evolution, the
-median errors against Leaver are $0.33\%$ in frequency and $1.52\%$
-in damping time, compared with $0.05\%$ and $0.27\%$ from the fine
-reference fields. Appendix~\ref{app:kerr-extractors} shows the
-dependence on the estimator. The larger damping-time
-error is consistent with training being dominated by the
-high-amplitude burst and wavefronts, whereas damping depends on the
-low-amplitude late-time envelope. The hFNO loss minimises full-field
-mean-squared error and does not directly optimise QNM frequency or
-damping time.
+\paragraph{QNM accuracy.}
+QNM extraction complements the global field norm by testing the
+oscillation frequency and exponential decay of an observer waveform.
+The median hFNO frequency errors of $0.152\%$ for Schwarzschild and
+$0.33\%$ for Kerr show that the corrected fields preserve ringdown
+phase. Damping is more sensitive to the low-amplitude decay envelope;
+for Kerr, the late-time error floor remains after the main signal has
+decayed. Under the uniform MSE, errors in the high-amplitude prompt
+response carry greater weight than errors in the low-amplitude
+late-time waveform that most strongly constrains the damping time.
 
 \paragraph{Scope and limitations.}
-The test configurations lie within the parameter ranges used for
-training, use one perturbative harmonic in each geometry and require
-separate training for the Schwarzschild and Kerr formulations. The
-fixed-grid Fourier representation has not been tested under
-changes of domain, resolution or boundary treatment. The
-gradient gate reduces the global Schwarzschild mean-squared error,
-while the pointwise maps show smaller gains where the numerical prior
-is already accurate.
-Richardson extrapolation also relies on the two coarse
-discretisations lying within the expected convergence regime.
-The field results apply to the $\ell=2$ Zerilli problem and the
-$(\ell,m,n)=(4,2,0)$ radial Teukolsky evolution. The reported QNM
-errors concern the Schwarzschild fundamental mode and the Kerr
-$(4,2,0)$ mode.
+The test sets contain unseen configurations within the sampled
+parameter ranges and therefore assess interpolation, not extrapolation.
+Each geometry uses a separately trained, fixed-grid operator for one
+perturbative harmonic. The Schwarzschild point-update count establishes a lower numerical
+workload at inference, although end-to-end wall-clock savings have not
+yet been measured.
 
 \paragraph{Future directions.}
-The late-time errors in Figs.~\ref{fig:kerr-ringdown}
-and~\ref{fig:kerr-pointwise} motivate late-time-sensitive objectives,
-temporal decomposition or solver-in-the-loop training
+The most direct route to better Kerr damping-time accuracy is to
+supplement the full-field loss with a term evaluated on the late-time
+waveform at $\scri$. Temporal domain
+decomposition offers a second route, while an iterative or recurrent
+reformulation would permit solver-in-the-loop training
 \citep{Um2020solverloop,Wang2023longtime,McCabe2023stability}.
-Initial data designed to excite stronger overtone content and
-additional harmonics would test a broader range of ringdown signals.
-End-to-end timing should measure the wall-clock reduction and training
-break-even point.
+Additional harmonics and initial data that excite stronger overtones
+would broaden the tested signal family. End-to-end benchmarks should
+time the numerical evolution, interpolation and FNO evaluation on
+common hardware and report how many configurations are needed to
+amortise data generation and training.
 
-Observer waveforms generated by the Schwarzschild and Kerr hFNOs
-could also be incorporated into Bayesian inference. Reduced bases and
-reduced-order quadratures
-accelerate repeated gravitational-wave likelihood evaluations while
-controlling the approximation error
-\citep{Canizares2013roq,Canizares2015roq}. Constructing a reduced
-basis from the hFNO waveforms would measure likelihood-evaluation cost
-and propagate detector noise, hFNO field error and fit-window
-dependence into parameter estimates.
+Embedding the hFNO waveform families in Bayesian parameter estimation
+would test whether the field-level gains carry through to likelihood-based
+inference. Reduced bases and reduced-order quadratures can accelerate
+repeated likelihood evaluations while controlling approximation error
+\citep{Canizares2013roq,Canizares2015roq}. This would allow detector
+noise, hFNO waveform error and fit-window dependence to be propagated
+separately to the inferred black-hole parameters.

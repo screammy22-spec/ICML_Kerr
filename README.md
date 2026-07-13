@@ -108,7 +108,7 @@ configuration may exceed 40 GiB on smaller GPU tiers. The notebook prints the
 detected GPU and memory before training and warns when the full configuration
 may not fit. Smoke mode uses reduced workloads and can run on a smaller
 compatible CUDA GPU, but it does not validate full-training runtime or memory
-capacity.
+capacity. The hFNO models each take 6 hours to run on G4, and the PINNs each take around 1 hour on the A100.
 
 Do not continue with a full `train` run if the notebook reports that CUDA is
 unavailable.
