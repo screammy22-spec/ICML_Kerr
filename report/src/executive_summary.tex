@@ -70,12 +70,13 @@ optimisation and applied residual-greedy sampling, which resamples collocation p
 where the differential-equation residual is largest.
 
 We then introduced Fourier neural operators (hFNOs) that correct reduced-resolution
-numerical solutions across black-hole and initial-data parameter sets.
+numerical solutions across black-hole and initial-data parameter sets \cite{li21}.
 The central idea is to retain a reduced-resolution numerical evolution
 as a \emph{numerical prior}. That evolution already carries the characteristic
 propagation, potential scattering and boundary treatment of the perturbation
 equation. A Fourier neural operator then learns only the systematic field
-correction caused by under-resolution, reducing the required network size and computational cost.
+correction caused by under-resolution, reducing the required network size and computational cost
+\cite{um20,kochkov21}.
 
 \begin{equation}
 	\Phi^{\mathrm{hyb}}(x,t)
@@ -100,7 +101,7 @@ horizon-penetrating hyperboloidal domain [10,11]. Its correction is
 learned from independently evolved lower-resolution fields, refining
 the coarse numerical prior while preserving the weak late-time signal
 at future null infinity. The angular separation constant is fixed at
-the corresponding Leaver frequency, so the recovered frequency
+the corresponding Leaver frequency \cite{leaver85}, so the recovered frequency
 evaluates reconstruction of the prescribed radial mode rather than an
 independent spectral prediction. QNMs are then extracted using several
 real and complex estimators over scanned fit windows.
@@ -314,7 +315,7 @@ Syst.} \textbf{33}, 6111--6122 (2020).
 \bibitem{kochkov21} D. Kochkov \emph{et al.}, \emph{Proc. Natl.
 Acad. Sci. USA} \textbf{118}, e2101784118 (2021).
 \bibitem{teukolsky73} S. A. Teukolsky, \emph{Astrophys. J.}
-\textbf{185}, 635--648 (1973).
+\textbf{185}, 635--647 (1973).
 \bibitem{harms13} E. Harms, S. Bernuzzi, and B. Br\"ugmann,
 \emph{Class. Quantum Grav.} \textbf{30}, 115013 (2013).
 \bibitem{leaver85} E. W. Leaver, \emph{Proc. R. Soc. Lond. A}
