@@ -522,55 +522,66 @@ def make_plots(hist, fields, out_dir):
     eh = cmag_err(fields["hyb_re"][ic], fields["hyb_im"][ic], fields["fine_re"][ic], fields["fine_im"][ic])
     vmax = max(ep.max(), eh.max(), 1e-30)
     from matplotlib.colors import LogNorm
-    for name, E in (("baseline", ep), ("hybrid", eh)):
+    panels = (
+        ("baseline", "numerical prior", ep),
+        ("hybrid", "hFNO-corrected field", eh),
+    )
+    for name, field_label, E in panels:
         plt.figure(figsize=(6, 4))
         plt.pcolormesh(sigma, tau, np.maximum(E, vmax * 1e-6), shading="auto",
                        cmap="magma_r", norm=LogNorm(vmin=vmax * 1e-5, vmax=vmax))
-        plt.colorbar(label=r"$|\,|\psi| - |\psi_{\mathrm{fine}}|\,|$")
+        plt.colorbar(label="absolute magnitude error")
         plt.xlabel(r"$\sigma$"); plt.ylabel(r"$\tau/M$")
-        plt.title(rf"Kerr {name} pointwise error ($a/M={aM[ic]:.2f}$)")
+        plt.title(rf"Pointwise magnitude error: {field_label} ($a/M={aM[ic]:.2f}$)")
         plt.tight_layout()
         plt.savefig(os.path.join(figs, f"hybrid_pointwise_error_{name}.png"), dpi=200); plt.close()
 
     # Ringdown at future null infinity for the canonical sample, using the
     # colour convention shared by the Schwarzschild figures.
     plt.figure(figsize=(7, 4))
-    plt.plot(tau, fields["fine_re"][ic, :, scri], color="C0", ls="-", lw=1.4, label="FD (fine)")
-    plt.plot(tau, fields["up4_re"][ic, :, scri], color="0.5", ls=":", lw=1.2, label="coarse prior")
-    plt.plot(tau, fields["hyb_re"][ic, :, scri], color="C1", ls="--", lw=1.3, label="hybrid")
+    plt.plot(tau, fields["fine_re"][ic, :, scri], color="C0", ls="-", lw=1.4,
+             label=r"$N=801$ reference field")
+    plt.plot(tau, fields["up4_re"][ic, :, scri], color="0.5", ls=":", lw=1.2,
+             label="Numerical prior")
+    plt.plot(tau, fields["hyb_re"][ic, :, scri], color="C1", ls="--", lw=1.3,
+             label="hFNO-corrected field")
     plt.xlabel(r"$\tau/M$"); plt.ylabel(r"$\mathrm{Re}\,\psi$ at $\mathcal{I}^{+}$"); plt.legend(frameon=False)
     plt.title(rf"Kerr ringdown at $\mathcal{{I}}^{{+}}$ ($a/M={aM[ic]:.2f}$)"); plt.tight_layout()
     plt.savefig(os.path.join(figs, "hybrid_ringdown_scri.png"), dpi=200); plt.close()
 
     # Population field error as a function of spin.
     plt.figure(figsize=(6, 4))
-    plt.scatter(aM, 100 * fields["fl_prior"], s=16, c="0.5", label="coarse prior")
-    plt.scatter(aM, 100 * fields["fl_hyb"], s=16, c="C1", label="hybrid")
-    plt.scatter(aM, 100 * fields["fl_rich"], s=12, c="C2", marker="x", label="Richardson")
-    plt.axhline(5.0, color="k", ls="--", lw=0.8, label="5% gate")
-    plt.xlabel(r"$a/M$"); plt.ylabel(r"field rel. $L^{2}$ (%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
-    plt.title(r"Field accuracy vs spin"); plt.tight_layout()
+    plt.scatter(aM, 100 * fields["fl_prior"], s=16, c="0.5", label="Numerical prior")
+    plt.scatter(aM, 100 * fields["fl_hyb"], s=16, c="C1", label="hFNO-corrected field")
+    plt.scatter(aM, 100 * fields["fl_rich"], s=12, c="C2", marker="x", label="Richardson field")
+    plt.axhline(5.0, color="k", ls="--", lw=0.8, label="5% threshold")
+    plt.xlabel(r"$a/M$"); plt.ylabel("relative field error (%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
+    plt.title(r"Field error vs spin"); plt.tight_layout()
     plt.savefig(os.path.join(figs, "hybrid_field_vs_spin.png"), dpi=200); plt.close()
 
     # Retrospective frequency error used by the report table.
     rows = fields["rows"]
     plt.figure(figsize=(6, 4))
-    for key, c, lab in (("prior", "0.5", "prior"), ("hybrid", "C1", "hybrid"), ("fine", "C0", "fine")):
+    for key, c, lab in (("prior", "0.5", "Numerical prior"),
+                        ("hybrid", "C1", "hFNO-corrected field"),
+                        ("fine", "C0", r"$N=801$ reference field")):
         ys = [r["qnm"][key]["best_Mw_err_pct"] for r in rows]
         plt.scatter(aM, ys, s=16, c=c, label=lab)
-    plt.axhline(1.0, color="k", ls="--", lw=0.8, label="1% gate")
-    plt.xlabel(r"$a/M$"); plt.ylabel(r"$M\omega$ error (%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
-    plt.title(r"Frequency accuracy vs spin (at $\mathcal{I}^{+}$)"); plt.tight_layout()
+    plt.axhline(1.0, color="k", ls="--", lw=0.8, label="1% threshold")
+    plt.xlabel(r"$a/M$"); plt.ylabel(r"$|\Delta\omega|/\omega$ (\%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
+    plt.title(r"Frequency error vs spin (at $\mathcal{I}^{+}$)"); plt.tight_layout()
     plt.savefig(os.path.join(figs, "hybrid_qnm_vs_spin.png"), dpi=200); plt.close()
 
     # Retrospective damping-time error used by the report table.
     plt.figure(figsize=(6, 4))
-    for key, c, lab in (("prior", "0.5", "prior"), ("hybrid", "C1", "hybrid"), ("fine", "C0", "fine")):
+    for key, c, lab in (("prior", "0.5", "Numerical prior"),
+                        ("hybrid", "C1", "hFNO-corrected field"),
+                        ("fine", "C0", r"$N=801$ reference field")):
         ys = [r["qnm"][key]["best_tau_err_pct"] for r in rows]
         plt.scatter(aM, ys, s=16, c=c, label=lab)
-    plt.axhline(5.0, color="k", ls="--", lw=0.8, label="5% gate")
-    plt.xlabel(r"$a/M$"); plt.ylabel(r"$\tau/M$ error (%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
-    plt.title(r"Damping-time accuracy vs spin (at $\mathcal{I}^{+}$)"); plt.tight_layout()
+    plt.axhline(5.0, color="k", ls="--", lw=0.8, label="5% threshold")
+    plt.xlabel(r"$a/M$"); plt.ylabel(r"$|\Delta T_{\mathrm{d}}|/T_{\mathrm{d}}$ (\%)"); plt.yscale("log"); plt.legend(frameon=False, fontsize=8)
+    plt.title(r"Damping-time error vs spin (at $\mathcal{I}^{+}$)"); plt.tight_layout()
     plt.savefig(os.path.join(figs, "hybrid_tau_vs_spin.png"), dpi=200); plt.close()
 
     print(f"  wrote figures to {figs}", flush=True)
