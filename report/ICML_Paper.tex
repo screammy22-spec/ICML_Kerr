@@ -646,7 +646,7 @@ training commonly requires high-resolution solution fields that are expensive to
 We introduce a hybrid Fourier neural operator (hFNO) for Kerr ringdown modelling. A
 fourth-order Richardson extrapolation of fields from two reduced-resolution Teukolsky
 evolutions supplies the target field; fine-grid solves are reserved for evaluation. At
-inference, an $N=101$ Teukolsky evolution supplies a numerical prior over the full
+inference, an $N=101$ Teukolsky evolution supplies a numerical prior on the
 mode-separated time--radial grid. A single hFNO forward pass corrects this field, from which
 the outgoing waveform is extracted at future null infinity. On a test set of 128 parameter
 samples, the hFNO reduces the median relative field error from $59.5\%$ to $0.78\%$. The
@@ -671,9 +671,7 @@ evolutions.
 We study this question in Kerr ringdown modelling. Modelling ringdown across black-hole spin
 and initial-pulse parameters requires complex Teukolsky fields that preserve phase while
 resolving propagation and scattering from the event horizon to future null infinity. The
-outgoing waveform is obtained from the field trace at future null infinity. Our aim is to
-construct accurate training targets without generating a fine-grid evolution for every
-training sample.
+outgoing waveform is obtained from the field trace at future null infinity.
 
 The three reduced-resolution evolutions have separate roles. A second-order $N=101$
 evolution supplies the \emph{numerical prior} $P$, which is the hFNO input during both
@@ -684,8 +682,6 @@ The $N=201$ and $N=401$ solutions use the same fourth-order discretisation and f
 $2{:}1$ refinement pair. Under the standard asymptotic error expansion, Richardson
 extrapolation cancels their leading fourth-order discretisation error and yields the field
 $R$. The difference $R-P$ defines the correction target without a fine-grid training solve.
-Applying the correction only after the time integrator has produced the entire time--radial
-field prevents the learned correction from propagating through subsequent integration steps.
 
 For a new parameter value, inference requires one $N=101$ evolution and one hFNO forward
 pass; the $N=201$ and $N=401$ evolutions are used only to construct training targets.
@@ -701,7 +697,7 @@ separation constant is evaluated at the fundamental $(\ell,m,n)=(4,2,0)$ QNM fre
 Our contributions are as follows.
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
     \item We introduce a hybrid FNO that applies a single additive correction to a
-    solver-generated numerical prior over the full $(\tau,\sigma)$ grid.
+    solver-generated numerical prior on the $(\tau,\sigma)$ grid.
     \item We exploit the common fourth-order discretisation and exact $2{:}1$ refinement of
     two intermediate-resolution solutions to construct the target field by Richardson
     extrapolation without fine-grid training solves.
@@ -728,7 +724,8 @@ DeepONet and the FNO learn nonlinear operators between function spaces
 space, while the general neural-operator framework establishes approximation and
 discretisation properties for learned operators \citep{Kovachki2023neuralop}. Standard
 formulations map coefficient fields, forcing, or initial data directly to a PDE solution.
-The hFNO instead maps the numerical prior and parameter channels to an additive correction.
+In our formulation, the hFNO maps the numerical prior and parameter channels to an additive
+correction.
 
 \paragraph{Hybrid and multifidelity PDE models.}
 Learned discretisations and hybrid numerical--neural solvers use neural networks to
@@ -743,15 +740,13 @@ corrections with updates from a trainable coarse-grid PDE block \citep{Wang2024p
 MultiPDENet combines neural correction at a coarse time scale with an RK4 physics block at
 a finer time scale \citep{Wang2025multipdenet}. RELift composes a
 coarse-grid integrator with a learned coarse-to-fine operator to approximate fine-grid
-propagation \citep{Bassi2026relift}. Our hFNO leaves the numerical integrator unchanged.
-After the solver has produced the numerical prior over the full time--radial grid, a 2-D FNO
-corrects it in a single forward pass. The $N=201$ and $N=401$ evolutions construct the
-Richardson-extrapolated field used to define the training target; fine-grid solves are
-reserved for evaluation.
+propagation \citep{Bassi2026relift}. Unlike these coupled schemes, the hFNO correction is
+external to numerical time stepping. The $N=201$ and $N=401$ evolutions construct the
+Richardson-extrapolated field used to define the correction target.
 \emph{Predicting Change, Not States} uses fourth-order Richardson extrapolation to
 construct temporal-derivative targets for neural PDE surrogates \citep{Zhou2025change}.
-We instead apply Richardson extrapolation to time--radial solution fields and
-train the hFNO on the correction from the numerical prior to the extrapolated field.
+In our setting, Richardson extrapolation is applied to time--radial solution fields, and the
+hFNO is trained on the correction from the numerical prior to the extrapolated field.
 
 \paragraph{Machine learning for black-hole perturbations.}
 Previous neural studies of black-hole perturbations have considered physics-informed
@@ -832,7 +827,7 @@ Table~\ref{tab:hierarchy} specifies the role of each resolution.
 \toprule
 Field & Discretisation & Role \\
 \midrule
-$u_{101}^{(2)}$ & second order & source field for the numerical prior used during training and inference \\
+$u_{101}^{(2)}$ & second order & interpolated to form the numerical prior used during training and inference \\
 $u_{201}^{(4)}$ & fourth order & first solution in the Richardson pair \\
 $u_{401}^{(4)}$ & fourth order & second solution in the Richardson pair \\
 $u_{801}^{(4)}$ & fourth order & $N=801$ reference field used only for evaluation \\
@@ -988,8 +983,6 @@ correction. The resulting \emph{hFNO-corrected field} is
     \right].
     \label{eq:reconstruct}
 \end{equation}
-Thus, the hFNO learns a correction to the numerical prior rather than learning the
-parameter-to-field map directly.
 
 \subsection{Richardson Field and Correction Target}
 \label{sec:richardson}
@@ -1015,9 +1008,7 @@ discretisation error \citep{Richardson1911}. The normalised correction target is
     \label{eq:target}
 \end{equation}
 The $N=801$ reference fields are excluded from target construction, optimisation,
-validation, and checkpoint selection. They are used only for evaluation. Richardson
-extrapolation is required only to construct the training target and is
-not performed during inference.
+validation, and checkpoint selection. They are used only for evaluation.
 
 \subsection{Architecture and Optimisation}
 \label{sec:architecture}
@@ -1047,9 +1038,8 @@ checkpoint with the lowest validation mean-squared error is retained.
 \subsection{Inference}
 \label{sec:amortised}
 
-The hFNO is trained once and reused throughout the parameter domain. For each new parameter
-value, inference consists of an $N=101$ evolution to produce the numerical prior and one
-hFNO forward pass to correct it.
+For each new parameter value, inference consists of an $N=101$ evolution to supply the
+numerical prior and one hFNO forward pass to correct it.
 
 
 \section{Experiments}
@@ -1205,11 +1195,9 @@ $10^{-3}$--$10^{-2}$.}
 \section{Discussion}
 \label{sec:discussion}
 
-The experiments show that an under-resolved evolution can retain the parameter dependence
-and wave-propagation structure needed for learned correction. The hFNO learns the
-normalised difference $(R-P)/\eta$ between the numerical prior and the
-Richardson-extrapolated field rather than estimating the field from the parameter channels
-alone. The corrected-field error remains near $1\%$
+The reduction in field error indicates that the numerical prior retains sufficient
+parameter-dependent wave structure for the hFNO to learn the resolution correction. The
+corrected-field error remains near $1\%$
 across the spin range even as the numerical-prior error increases toward $a/M=0.95$.
 
 Target construction requires the numerical prior and the intermediate-resolution pair for
@@ -1227,21 +1215,20 @@ $(\ell,m)=(4,2)$ on a fixed
 $881\times801$ time--radial grid. The separation constant is evaluated at the fundamental
 $(4,2,0)$ QNM frequency. The uniform pointwise loss gives high-amplitude portions of the field
 greater influence than the low-amplitude late-time waveform. A complementary loss on the
-late-time trace at future null infinity could reduce this residual. Extension
+late-time trace at future null infinity could reduce the late-time residual. Extension
 across harmonics would require conditioning on the harmonic indices and training on
 multiple modes, including the dominant $(\ell,m)=(2,2)$ mode.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We introduced an hFNO for amortised Kerr ringdown modelling. A second-order $N=101$
-Teukolsky evolution provides the numerical prior $P$, while two intermediate-resolution
-evolutions produce the Richardson-extrapolated field $R$. The normalised difference
-$(R-P)/\eta$ defines the training target without a fine-grid solve. At inference, the trained hFNO
-corrects the numerical prior in a single forward pass, after which the outgoing waveform is
-extracted at future null infinity. Across 128 test samples, the median relative field error
-decreases from $59.5\%$ to $0.78\%$. These results apply to the fixed $(\ell,m)=(4,2)$
-radial model and parameter domain studied here.
+We introduced an hFNO for amortised Kerr ringdown modelling. Its training target is the
+normalised correction from an $N=101$ numerical prior to a Richardson-extrapolated field
+constructed from $N=201$ and $N=401$ evolutions. At inference, one $N=101$ evolution and
+one hFNO forward pass yield the corrected field, whose trace at future null infinity is the
+outgoing waveform. Across 128 test samples, the median relative field error decreases from
+$59.5\%$ to $0.78\%$. These results apply to the fixed $(\ell,m)=(4,2)$ radial model and
+parameter domain studied here.
 
 \section*{Impact Statement}
 
@@ -1510,8 +1497,9 @@ boundary data are imposed.
 For each spin, the separation constant is evaluated as ${}_{-2}A_{42}(a\omega_{420})$
 using the fundamental Leaver frequency. This choice fixes the separation constant in the
 $(\ell,m)=(4,2)$ radial equation; the index $n=0$ identifies the frequency used for that
-evaluation and does not restrict the evolved field to a single QNM. It does not
-constitute an independent calculation of the Kerr spectrum.
+evaluation and does not restrict the evolved field to a single QNM. Evaluating the
+separation constant at this frequency does not constitute an independent calculation of the
+Kerr spectrum.
 
 \subsection{Spatial and Temporal Discretisation}
 
