@@ -643,9 +643,9 @@ Kingdom}
 \begin{abstract}
 Neural operators amortise the cost of repeatedly solving parameterised PDEs, but supervised
 training commonly requires high-resolution solution fields that are expensive to generate.
-We introduce a hybrid Fourier neural operator (hFNO) for Kerr ringdown modelling. A
-fourth-order Richardson extrapolation of fields from two reduced-resolution Teukolsky
-evolutions supplies the target field; fine-grid solves are reserved for evaluation. At
+We introduce a hybrid Fourier neural operator (hFNO) for Kerr ringdown modelling. Training
+targets are constructed using fourth-order Richardson extrapolation of two reduced-resolution
+Teukolsky fields; fine-grid evolutions provide reference fields used only for evaluation. At
 inference, an $N=101$ Teukolsky evolution supplies a numerical prior on the
 mode-separated time--radial grid. A single hFNO forward pass corrects this field, from which
 the outgoing waveform is extracted at future null infinity. On a test set of 128 parameter
@@ -681,7 +681,8 @@ hFNO therefore learns the resolution correction rather than the full parameter-t
 The $N=201$ and $N=401$ solutions use the same fourth-order discretisation and form an exact
 $2{:}1$ refinement pair. Under the standard asymptotic error expansion, Richardson
 extrapolation cancels their leading fourth-order discretisation error and yields the field
-$R$. The difference $R-P$ defines the correction target without a fine-grid training solve.
+$R$. The difference $R-P$ defines the correction target without requiring a fine-grid
+evolution for that training sample.
 
 For a new parameter value, inference requires one $N=101$ evolution and one hFNO forward
 pass; the $N=201$ and $N=401$ evolutions are used only to construct training targets.
@@ -698,9 +699,8 @@ Our contributions are as follows.
 \begin{enumerate}[leftmargin=1.4em,itemsep=1pt,topsep=2pt]
     \item We introduce a hybrid FNO that applies a single additive correction to a
     solver-generated numerical prior on the $(\tau,\sigma)$ grid.
-    \item We exploit the common fourth-order discretisation and exact $2{:}1$ refinement of
-    two intermediate-resolution solutions to construct the target field by Richardson
-    extrapolation without fine-grid training solves.
+    \item We use fourth-order Richardson extrapolation on an exact $2{:}1$ refinement pair
+    to construct correction targets from reduced-resolution evolutions.
     \item On a test set of 128 parameter samples, the hFNO reduces the median relative
     field error from $59.5\%$ to $0.78\%$.
 \end{enumerate}
