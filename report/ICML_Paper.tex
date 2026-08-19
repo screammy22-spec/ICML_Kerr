@@ -684,13 +684,9 @@ The $N=201$ and $N=401$ solutions use the same fourth-order discretisation and f
 $2{:}1$ refinement pair. Under the standard asymptotic error expansion, Richardson
 extrapolation cancels their leading fourth-order discretisation error and defines the
 Richardson-extrapolated field $R$ used to define the correction target, without an $N=801$
-training evolution. The input and correction are functions of time and radius on a fixed
-rectangular grid; we therefore use a two-dimensional FNO whose spectral convolutions act
-along both axes. The correction is applied once, after the numerical evolution has produced
+training evolution. The correction is applied once, after the numerical evolution has produced
 the entire field, leaving the time integrator unchanged and preventing the learned
-correction from entering subsequent integration steps. Sample-wise scaling by the
-root-mean-square amplitude of $P$ accounts for amplitude variation across the initial-data
-family.
+correction from entering subsequent integration steps.
 
 At inference, one $N=101$ evolution provides the numerical prior, which the trained hFNO
 corrects in a single forward pass. Section~\ref{sec:hierarchy} quantifies the grid-point
@@ -964,9 +960,7 @@ receives $P$ during both training and inference. Although under-resolved, $P$ re
 spin and initial-data dependence, propagation, scattering, phase evolution, and
 outflow-boundary structure produced by the reduced-resolution solver.
 
-Field amplitudes vary across the initial-data family. To express the input and correction
-relative to the scale of each numerical prior, we define the sample-dependent root-mean-square
-amplitude
+We define the sample-dependent root-mean-square amplitude
 \begin{equation}
     \eta(\vect q)=\left[\frac{1}{N_\tau N_\sigma}
     \sum_{i=1}^{N_\tau}\sum_{j=1}^{N_\sigma}
@@ -1031,9 +1025,7 @@ not performed during inference.
 \subsection{Architecture and Optimisation}
 \label{sec:architecture}
 
-Both the numerical prior and its correction are fields on the fixed two-dimensional
-$(\tau,\sigma)$ grid. We therefore use a 2-D FNO, whose spectral convolutions couple field
-values across the temporal and radial coordinates \citep{Li2021fno}. The hFNO is implemented
+The hFNO is implemented
 with NeuralOperator version 2.0.0. Its backbone comprises four Fourier layers of width $48$,
 each retaining $64$ temporal and $24$ radial modes. Unit-grid positional coordinates are
 appended internally. Before the spectral layers, both dimensions receive symmetric
@@ -1181,8 +1173,7 @@ but remains below the corrected-field error in every bin.
 \centering
 \includegraphics[width=\linewidth]{hybrid_field_vs_spin.png}
 \caption{Relative field error across spin. Errors of the numerical prior, corrected field,
-and Richardson-extrapolated field are measured against the $N=801$ reference field. The
-dashed line marks $5\%$ relative error.}
+and Richardson-extrapolated field are measured against the $N=801$ reference field.}
 \label{fig:kerr-vs-spin}
 \end{figure}
 
