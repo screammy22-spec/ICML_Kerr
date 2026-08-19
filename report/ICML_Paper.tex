@@ -644,8 +644,8 @@ Kingdom}
 Neural operators amortise the cost of repeatedly solving parameterised PDEs, but supervised
 training commonly depends on high-resolution solution fields whose generation incurs
 substantial numerical cost. We introduce a hybrid Fourier neural operator (hFNO) for Kerr
-ringdown modelling. Training targets are constructed by Richardson extrapolation of
-reduced-resolution Teukolsky evolutions, without using $N=801$ fields for training. At
+ringdown modelling. We construct training targets by Richardson extrapolation of
+reduced-resolution Teukolsky evolutions, without using fine-grid solves. At
 inference, the unmodified solver produces an $N=101$ numerical prior over the full
 mode-separated time--radial grid; the hFNO corrects this field in a single forward pass
 before the outgoing waveform is extracted at future null infinity. On a test set of 128 parameter samples, the
