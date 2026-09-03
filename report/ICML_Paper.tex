@@ -643,17 +643,17 @@ Kingdom}
 \begin{abstract}
 Generating accurate Kerr ringdown fields and waveforms across black-hole spin and Gaussian initial
 data is computationally expensive because each parameter configuration requires a high-resolution
-finite-difference Teukolsky solve. Neural operators learn solution maps across parameter spaces,
+finite-difference Teukolsky evolution. Neural operators learn solution maps across parameter spaces,
 but a direct FNO must reconstruct the mode-separated time--radial field from the physical parameters
 and initial data, leading to a large model when many Fourier modes are retained. We introduce a
 hybrid Fourier neural operator (hFNO) that instead learns an additive correction to a
 reduced-resolution Teukolsky field used as a \emph{numerical prior}. Restricting the learned map to
 this correction reduces the required Fourier modes and trainable parameters. Once trained across the
-parameter domain, generating each field and waveform requires one reduced-resolution solve and
+parameter domain, generating each field and waveform requires one reduced-resolution evolution and
 one hFNO evaluation, amortising high-accuracy Kerr ringdown modelling. On 128 test samples for the
 mode-separated $(\ell,m)=(4,2)$ Teukolsky problem, the corrected fields and waveforms achieve median
-relative complex $L^2$ errors of $0.78\%$ and $1.86\%$, respectively. End-to-end hFNO inference
-achieves a median wall-clock speedup of $18\times$ over the fine-grid $N=801$ Teukolsky solve.
+relative $L^2$ errors of $0.78\%$ and $1.86\%$, respectively. End-to-end hFNO inference
+achieves a median wall-clock speedup of $18\times$ over the fine-grid $N=801$ Teukolsky evolution.
 \end{abstract}
 
 \section{Introduction}
@@ -661,7 +661,7 @@ achieves a median wall-clock speedup of $18\times$ over the fine-grid $N=801$ Te
 
 Accurate Kerr ringdown modelling across black-hole spin and Gaussian initial data is
 computationally expensive because each parameter configuration requires a separate
-high-resolution finite-difference Teukolsky solve
+high-resolution finite-difference Teukolsky evolution
 \citep{Teukolsky1973,Zhu2024challenges}. The solver discretises the compactified radial
 coordinate $\sigma$ using $N$ uniformly spaced points and advances the resulting
 method-of-lines system with explicit fourth-order Runge--Kutta integration. Because the
@@ -690,8 +690,8 @@ model input without adding an auxiliary PDE residual term to the supervised trai
 \citep{Raissi2019pinn,Wang2021gradient}.
 
 Training one hFNO across the parameter domain amortises high-accuracy Kerr ringdown modelling
-because each subsequent field and waveform requires one $N=101$ finite-difference solve and one
-inexpensive hFNO evaluation rather than a fine-grid $N=801$ Teukolsky solve.
+because each subsequent field and waveform requires one $N=101$ finite-difference evolution and one
+inexpensive hFNO evaluation rather than a fine-grid $N=801$ Teukolsky evolution.
 
 Supervised training presents a separate computational cost because every numerical prior must
 be paired with a higher-accuracy field. Using an $N=801$ field for every training sample would
@@ -699,14 +699,14 @@ shift substantial high-resolution simulation cost to dataset generation. We inst
 field by fourth-order Richardson extrapolation of the $N=201$ and $N=401$ fields. These fields
 use the same fourth-order discretisation on radial grids related by a refinement factor of two.
 Under the corresponding asymptotic error expansion, Richardson extrapolation cancels the leading
-discretisation-error term \citep{Richardson1911}. Since the $N=101$ solve already supplies the
-numerical prior, each training sample requires only these two additional reduced-resolution solves.
+discretisation-error term \citep{Richardson1911}. Since the $N=101$ evolution already supplies the
+numerical prior, each training sample requires only these two additional reduced-resolution evolutions.
 
 Across 128 test samples for the mode-separated $(\ell,m)=(4,2)$ Teukolsky problem, the corrected
-fields and outgoing waveforms achieve median relative complex $L^2$ errors of $0.78\%$ and
+fields and outgoing waveforms achieve median relative $L^2$ errors of $0.78\%$ and
 $1.86\%$, respectively. On a spin-stratified timing subset of 16 test samples, end-to-end hFNO
 inference achieves an $18.0\times$ median wall-clock speedup over the fine-grid $N=801$ Teukolsky
-solve.
+evolution.
 
 \section{Related Work}
 \label{sec:related}
@@ -863,9 +863,9 @@ $W_N\propto N(N-1)$. For the resolutions used here,
     \frac{W_{101}}{W_{801}}\simeq0.0158.
     \label{eq:work_scaling}
 \end{equation}
-Under this estimate, the $N=101$ Teukolsky solve used to construct the numerical prior requires
-$1.6\%$ as many grid-point updates as the fine-grid $N=801$ Teukolsky solve. The $N=101$ solve
-is the only finite-difference solve required at inference. This analytical ratio is not a wall-clock
+Under this estimate, the $N=101$ Teukolsky evolution used to construct the numerical prior requires
+$1.6\%$ as many grid-point updates as the fine-grid $N=801$ Teukolsky evolution. The $N=101$ evolution
+is the only finite-difference evolution required at inference. This update-count estimate is not a wall-clock
 speedup because it excludes interpolation, hFNO evaluation, fixed implementation costs, and
 differences in arithmetic cost per grid point. End-to-end wall-clock measurements are reported
 in Section~\ref{sec:timing_results}; the corresponding update-count estimates for target
@@ -903,7 +903,7 @@ inference path.
 ]
     \node[ic] (ic) {parameter vector $\vect q=(a/M,\,r_0/M,\,w/M)$};
   \node[solve, below=5mm of ic] (c101)
-       {numerical prior from an $N=101$ Teukolsky solve\\
+       {numerical prior from an $N=101$ Teukolsky evolution\\
         $P=\cU_{101\rightarrow801}u_{101}^{(2)}$};
   \node[inp, below=5mm of c101] (chan)
        {normalise by $\eta=\mathrm{rms}(|P|)$\\
@@ -1004,8 +1004,8 @@ channels represent the normalised real and imaginary parts of the additive corre
 \label{sec:richardson}
 
 Constructing the correction target from $u_{801}^{(4)}$ would require an $N=801$ finite-difference
-solve for every training sample. Because the numerical prior $P$ has already been computed as
-the model input, only two additional reduced-resolution solves are required to form the
+evolution for every training sample. Because the numerical prior $P$ has already been computed as
+the model input, only two additional reduced-resolution evolutions are required to form the
 correction target. We use the
 $N=201$ and $N=401$ solutions, which share the same fourth-order spatial discretisation and whose
 radial grid spacings form an exact $2{:}1$ refinement pair. After both solutions are
@@ -1057,8 +1057,8 @@ checkpoint with the lowest validation mean-squared error is retained.
 
 The hFNO is trained once across the parameter domain and then applied to numerical priors for
 new parameter configurations. At inference, generating each corrected field and waveform
-requires one $N=101$ finite-difference Teukolsky solve and one hFNO evaluation instead of a
-fine-grid $N=801$ Teukolsky solve.
+requires one $N=101$ finite-difference Teukolsky evolution and one hFNO evaluation instead of a
+fine-grid $N=801$ Teukolsky evolution.
 
 
 \section{Experiments}
@@ -1086,7 +1086,7 @@ field error
 We report the mean, median, and $90$th percentile across the $128$ test samples. A $95\%$
 confidence interval for the median is estimated using $10{,}000$ percentile bootstrap resamples.
 
-For the outgoing waveform, we use the corresponding relative complex $L^2$ error,
+For the outgoing waveform, we use the corresponding relative $L^2$ error,
 \begin{equation}
     \epsilon_{\mathrm{wave}}=
     \frac{\|\widetilde\Psi(\cdot,0)-u_{801}^{(4)}(\cdot,0)\|_2}
@@ -1101,8 +1101,8 @@ End-to-end wall-clock time is measured on a fixed subset of $16$ test configurat
 independently of runtime, with four configurations from each spin bin in
 Table~\ref{tab:spin_summary}. Each configuration is timed three times. We first take the median
 over repetitions for each configuration and then summarise the resulting $16$ values. End-to-end
-hFNO inference and the fine-grid $N=801$ Teukolsky solve are timed within the same Slurm
-allocation. The finite-difference solves use one
+hFNO inference and the fine-grid $N=801$ Teukolsky evolution are timed within the same Slurm
+allocation. The finite-difference evolutions use one
 thread of an AMD EPYC 7763 CPU, and the hFNO is evaluated with a batch size of one on an NVIDIA
 A100-SXM4-80GB GPU. The benchmark measures steady-state wall-clock time after one-time initialisation;
 the complete protocol is given in Appendix~\ref{app:benchmark}.
@@ -1118,7 +1118,7 @@ The Richardson-extrapolated field $R$ has a median relative error of $0.00793\%$
 demonstrating close agreement with the $N=801$ reference field on this test set.
 
 \begin{table}[t]
-\caption{Relative complex-field $L^2$ errors on the 128 test samples. Entries are
+\caption{Relative $L^2$ field errors on the 128 test samples. Entries are
 percentages. The final column gives a $95\%$ confidence interval for the median obtained by
 percentile bootstrap.}
 \label{tab:field_summary}
@@ -1137,7 +1137,7 @@ Richardson-extrapolated field & 0.0264 & 0.00793 & 0.0577 & $[0.00616,\,0.01195]
 }
 \end{table}
 
-Figure~\ref{fig:kerr-pointwise} shows the pointwise magnitude error for the test sample
+Figure~\ref{fig:kerr-pointwise} shows the error in field magnitude for the test sample
 with $\vect q=(0.700011,9.39177,1.36137)$, whose spin is closest to $a/M=0.7$. The numerical
 prior has its largest error during the initial transient. The corrected field removes
 most of this error, although a lower-amplitude error remains at later times.
@@ -1155,7 +1155,7 @@ most of this error, although a lower-amplitude error remains at later times.
 \includegraphics[width=\textwidth]{hybrid_pointwise_error_hybrid.png}
 \subcaption{hFNO-corrected field.}
 \end{subfigure}
-\caption{Pointwise magnitude error for the test sample with
+\caption{Error in field magnitude for the test sample with
 $\vect q=(a/M,r_0/M,w/M)=(0.700011,9.39177,1.36137)$. Both panels show
 $\bigl||\widetilde\Psi|-|u_{801}^{(4)}|\bigr|$ on the same
 logarithmic colour scale, with $\widetilde\Psi$ denoting the numerical prior in panel (a)
@@ -1169,10 +1169,10 @@ a lower-amplitude error remains at later times.}
 \label{sec:timing_results}
 
 Table~\ref{tab:accuracy_cost} reports the measured accuracy and wall-clock time for the hFNO
-and the fine-grid $N=801$ Teukolsky solve. End-to-end hFNO inference includes the $N=101$ finite-difference solve,
+and the fine-grid $N=801$ Teukolsky evolution. End-to-end hFNO inference includes the $N=101$ finite-difference evolution,
 application of the precomputed interpolation operator, construction and transfer of the network
-input, hFNO evaluation, reconstruction of the corrected field, and waveform extraction. The time
-reported for the fine-grid solve includes the $N=801$ finite-difference solve and waveform extraction.
+input, hFNO evaluation, construction of the corrected field, and waveform extraction. The time
+reported for the fine-grid evolution includes the $N=801$ finite-difference evolution and waveform extraction.
 
 \begin{table}[t]
 \caption{Accuracy and steady-state wall-clock performance. Errors are medians over all 128
@@ -1188,7 +1188,7 @@ ratio of the two reported median times.}
 Method & \shortstack{Field\\error} & \shortstack{Waveform\\error} & \shortstack{Time\\(s)} & \shortstack{Paired\\speedup} \\
 \midrule
 \shortstack[l]{End-to-end hFNO\\inference} & $0.777\%$ & $1.856\%$ & 4.70 & $18.02\times$ \\
-\shortstack[l]{Fine-grid $N=801$\\Teukolsky solve} & reference & reference & 83.90 & $1\times$ \\
+\shortstack[l]{Fine-grid $N=801$\\Teukolsky evolution} & reference & reference & 83.90 & $1\times$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -1196,16 +1196,16 @@ Method & \shortstack{Field\\error} & \shortstack{Waveform\\error} & \shortstack{
 
 The median paired speedup is $18.02\times$. For the fixed timing subset, the $95\%$ confidence
 interval obtained using percentile bootstrap stratified by spin bin is $[17.90,18.16]\times$. The
-$N=101$ finite-difference solve accounts for a median
+$N=101$ finite-difference evolution accounts for a median
 $4.64$~s of the $4.70$~s end-to-end hFNO inference time. The hFNO evaluation requires $45.9$~ms, while
-interpolation, input construction, data transfer, field reconstruction, and waveform
+interpolation, input construction, data transfer, construction of the corrected field, and waveform
 extraction together require approximately $15$~ms. The hFNO evaluation therefore adds
-little wall-clock time relative to the reduced-resolution finite-difference solve.
+little wall-clock time relative to the reduced-resolution finite-difference evolution.
 
 We separately measured the time required to construct a training input and the unnormalised
 field correction $R-P$. The reduced-resolution procedure constructs $P$, obtains $R$ by
 Richardson extrapolation, and forms $R-P$. Including the $N=101$, $N=201$, and $N=401$
-finite-difference solves, this procedure required a median of $55.94$~s. The $N=801$ alternative
+finite-difference evolutions, this procedure required a median of $55.94$~s. The $N=801$ alternative
 required $88.58$~s. It was timed only for this comparison and was not
 used in training, validation, or model selection. The median paired speedup is $1.59\times$.
 Defining the relative time saving for configuration
@@ -1255,7 +1255,7 @@ and Richardson-extrapolated field are measured against the $N=801$ reference fie
 \label{sec:waveform_results}
 
 The full-field norm does not isolate the outgoing waveform at future null infinity.
-Across the $128$ test samples, the corrected waveform has a median relative complex $L^2$
+Across the $128$ test samples, the corrected waveform has a median relative $L^2$
 error of $1.86\%$. The $95\%$ confidence interval obtained using percentile bootstrap is
 $[1.77,1.99]\%$. The $90$th-percentile error is $3.42\%$.
 Figure~\ref{fig:kerr-ringdown} compares the waveforms extracted from the numerical prior,
@@ -1290,7 +1290,7 @@ error increases toward $a/M=0.95$. This result shows that the learned correction
 as the reduced-resolution approximation deteriorates with increasing spin.
 
 The wall-clock benchmark makes the computational benefit explicit. The reduced-resolution
-finite-difference solve dominates the end-to-end hFNO inference time, while hFNO evaluation adds little time.
+finite-difference evolution dominates the end-to-end hFNO inference time, while hFNO evaluation adds little time.
 The hFNO is trained once and then applied to subsequent numerical priors, amortising
 high-accuracy Kerr ringdown modelling across parameter configurations. Using Richardson
 extrapolation to obtain the higher-accuracy training fields separately reduces the time required
@@ -1312,8 +1312,8 @@ high-amplitude portions of the field greater influence than the low-amplitude la
 A complementary loss on the late-time trace at future null infinity could lower this late-time
 error floor. Extension to additional $(\ell,m)$ modes would require conditioning on the harmonic
 indices and training on multiple modes, including the dominant $(\ell,m)=(2,2)$ mode. The
-wall-clock measurements apply to the tested implementation and hardware. Training-inclusive
-break-even time and energy consumption were not evaluated.
+wall-clock measurements apply to the tested implementation and hardware. The total cost including
+training and data generation was not evaluated.
 
 \section{Conclusion}
 \label{sec:conclusion}
@@ -1322,7 +1322,7 @@ We presented an hFNO that learns an additive correction to a reduced-resolution 
 across the Kerr parameter domain. Across 128 test samples, the corrected fields and waveforms
 have median relative errors of $0.78\%$ and $1.86\%$, respectively. On the 16-configuration
 timing subset, end-to-end hFNO inference achieves a median wall-clock speedup of $18.0\times$
-over the fine-grid $N=801$ Teukolsky solve.
+over the fine-grid $N=801$ Teukolsky evolution.
 Constructing $P$, obtaining $R$ by Richardson extrapolation, and forming the unnormalised
 field correction $R-P$ achieves a median paired speedup of $1.59\times$ relative to the
 $N=801$ alternative.
@@ -1742,7 +1742,7 @@ was timed three times. Two additional repetitions would have been triggered if t
 median absolute deviation
 $\mathrm{rMAD}=1.4826\,\mathrm{MAD}/|\mathrm{median}|$ exceeded $5\%$, but none did.
 
-For each configuration, end-to-end hFNO inference and the fine-grid $N=801$ Teukolsky solve were run sequentially in the
+For each configuration, end-to-end hFNO inference and the fine-grid $N=801$ Teukolsky evolution were run sequentially in the
 same Slurm allocation. The numerical solvers were restricted to one CPU thread. The hFNO was
 evaluated with a batch size of one in float32; TensorFloat-32 was disabled. Timing excluded
 imports, test-archive and checkpoint loading, one-time initialisation of the spin-dependent QNM
@@ -1771,13 +1771,13 @@ the separately aggregated end-to-end median.
 \toprule
 Component & Time \\
 \midrule
-$N=101$ finite-difference solve & $4.6379$ s \\
+$N=101$ finite-difference evolution & $4.6379$ s \\
 Radial interpolation & $8.825$ ms \\
 Input construction & $2.680$ ms \\
 Host-to-device transfer & $0.841$ ms \\
 Synchronised hFNO evaluation & $45.940$ ms \\
 Device-to-host transfer & $0.554$ ms \\
-Corrected-field reconstruction & $2.194$ ms \\
+Construction of the corrected field & $2.194$ ms \\
 Waveform extraction & $0.010$ ms \\
 \bottomrule
 \end{tabular}
@@ -1839,8 +1839,8 @@ at $10$~ms intervals. After model loading and warm-up, the sampled peak during e
 was $35.5$~MiB above the initialised baseline, for a total of $0.988$~GiB. Peak allocated GPU
 memory was $1.61$~GiB, with $72.1$~MiB allocated after model loading and a further $1.54$~GiB
 during end-to-end hFNO inference. Peak reserved GPU memory was $1.81$~GiB. During the fine-grid $N=801$ Teukolsky
-solve, the sampled host-memory increase was $14.1$~MiB and the total peak was $0.161$~GiB. The
-fine-grid solve did not use the GPU. GPU values refer to memory managed by
+evolution, the sampled host-memory increase was $14.1$~MiB and the total peak was $0.161$~GiB. The
+fine-grid evolution did not use the GPU. GPU values refer to memory managed by
 PyTorch rather than total device memory.
 
 \section{Preliminary Schwarzschild Architecture Comparison}
@@ -1863,7 +1863,7 @@ percentiles are $86.07\%$, $1.55\%$, and $0.115\%$, respectively. Across test sa
 the ratio of the numerical-prior error to the corrected-field error has a median of $71.9$
 and a $10$th--$90$th percentile interval of $[41.4,99.7]$.
 
-For the corrected waveform, the mean relative complex $L^2$ error is $2.18\%$, the $90$th and
+For the corrected waveform, the mean relative $L^2$ error is $2.18\%$, the $90$th and
 $95$th percentiles are $3.42\%$ and $4.01\%$, and the maximum is $8.03\%$. These statistics use
 $\tau/M\in[0,220]$ and no temporal or phase alignment, as specified in
 Section~\ref{sec:setup}.
