@@ -3,7 +3,7 @@
 The script reconstructs a canonical test field from the test corpus and trained
 checkpoint, then produces the ringdown, pointwise-error and spin-dependent
 summary figures. Plot styling is shared with the Schwarzschild results: the
-N=801 reference field is blue, the hFNO-corrected field is orange and the
+N=801 reference result is blue, the hFNO-corrected result is orange and the
 numerical prior is grey. QNM panels use the stored per-sample estimator
 summaries.
 """
@@ -36,7 +36,7 @@ DEFAULT_FIGS = os.path.join(_ROOT, "outputs", "kerr", "figs")
 C_FINE = "C0"      # N=801 reference field: blue, solid.
 C_HYB = "C1"       # hFNO-corrected field: orange, dashed.
 C_PRIOR = "0.5"    # Numerical prior: grey, dotted.
-C_RICH = "C2"      # Richardson target: green.
+C_RICH = "C2"      # Richardson-extrapolated field: green.
 
 CFG = {"fno": {"modes_tau": 64, "modes_sigma": 24, "hidden_channels": 48,
                "n_layers": 4, "domain_padding": [0.08, 0.08],
@@ -85,16 +85,16 @@ def plot_ringdown(f, fig_dir):
     mag_prior = np.sqrt(f["up4_re"][:, scri] ** 2 + f["up4_im"][:, scri] ** 2)
     mag_hyb = np.sqrt(f["hyb_re"][:, scri] ** 2 + f["hyb_im"][:, scri] ** 2)
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(7, 6), sharex=True)
-    ax1.plot(tau, fine, color=C_FINE, ls="-", lw=1.4, label=r"$N=801$ reference field")
-    ax1.plot(tau, prior, color=C_PRIOR, ls=":", lw=1.2, label="Numerical prior")
-    ax1.plot(tau, hyb, color=C_HYB, ls="--", lw=1.3, label="hFNO-corrected field")
+    ax1.plot(tau, fine, color=C_FINE, ls="-", lw=1.4, label=r"$N=801$ reference waveform")
+    ax1.plot(tau, prior, color=C_PRIOR, ls=":", lw=1.2, label="Waveform from numerical prior")
+    ax1.plot(tau, hyb, color=C_HYB, ls="--", lw=1.3, label="hFNO-corrected waveform")
     ax1.set_ylabel(r"$\mathrm{Re}\,\Psi$ at $\mathcal{I}^{+}$")
     ax1.legend(frameon=False)
     ax1.set_title(rf"Kerr ringdown at $\mathcal{{I}}^{{+}}$ ($a/M={f['aM']:.2f}$)")
     ax1.grid(True, alpha=0.3)
-    ax2.semilogy(tau, mag_fine + 1e-30, color=C_FINE, ls="-", lw=1.4, label=r"$N=801$ reference field")
-    ax2.semilogy(tau, mag_prior + 1e-30, color=C_PRIOR, ls=":", lw=1.2, label="Numerical prior")
-    ax2.semilogy(tau, mag_hyb + 1e-30, color=C_HYB, ls="--", lw=1.3, label="hFNO-corrected field")
+    ax2.semilogy(tau, mag_fine + 1e-30, color=C_FINE, ls="-", lw=1.4, label=r"$N=801$ reference waveform")
+    ax2.semilogy(tau, mag_prior + 1e-30, color=C_PRIOR, ls=":", lw=1.2, label="Waveform from numerical prior")
+    ax2.semilogy(tau, mag_hyb + 1e-30, color=C_HYB, ls="--", lw=1.3, label="hFNO-corrected waveform")
     ax2.set_xlabel(r"$\tau/M$")
     ax2.set_ylabel(r"$|\Psi|$ at $\mathcal{I}^{+}$")
     ax2.set_ylim(1e-5, None)
@@ -147,7 +147,7 @@ def plot_vs_spin(rows, fig_dir):
     plt.figure(figsize=(6, 4))
     plt.scatter(aM, [100 * r["field_rl2_prior"] for r in rows], s=16, color=C_PRIOR, label="Numerical prior")
     plt.scatter(aM, [100 * r["field_rl2_hybrid"] for r in rows], s=16, color=C_HYB, label="hFNO-corrected field")
-    plt.scatter(aM, [100 * r["field_rl2_richardson"] for r in rows], s=12, color=C_RICH, marker="x", label="Richardson field")
+    plt.scatter(aM, [100 * r["field_rl2_richardson"] for r in rows], s=12, color=C_RICH, marker="x", label="Richardson-extrapolated field")
     plt.xlabel(r"$a/M$")
     plt.ylabel(r"relative field error (%)")
     plt.yscale("log")

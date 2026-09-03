@@ -641,115 +641,163 @@ Kingdom}
 
 
 \begin{abstract}
-Accurate Kerr ringdown modelling across black-hole spin and initial-pulse parameters requires
-repeated high-resolution Teukolsky evolutions. We introduce a hybrid Fourier neural operator
-(hFNO) that learns a field correction across the parameter family, amortising neural training
-over subsequent parameter values. At inference, each corrected field requires one $N=101$
-evolution---estimated at $1.6\%$ of the $N=801$ grid-point-update count---and one hFNO forward
-pass. We additionally reduce
-the cost of generating training data by constructing correction targets through fourth-order
-Richardson extrapolation of $N=201$ and $N=401$ fields. Target construction therefore requires
-no fine-grid evolution; fine-grid fields serve only as evaluation references. Across 128 test
-samples, the hFNO-corrected field has a median relative field error of $0.78\%$ against the
-$N=801$ reference fields. The three reduced-resolution evolutions used to generate
-each training input and target require $32.9\%$ as many grid-point updates as one $N=801$
-reference evolution.
+Generating accurate Kerr ringdown fields and waveforms across black-hole spin and Gaussian initial
+data is computationally expensive because each parameter configuration requires a high-resolution
+finite-difference Teukolsky solve. Neural operators learn solution maps across parameter spaces,
+but a direct FNO must reconstruct the mode-separated time--radial field from the physical parameters
+and initial data, leading to a large model when many Fourier modes are retained. We introduce a
+hybrid Fourier neural operator (hFNO) that instead learns an additive correction to a
+reduced-resolution Teukolsky field used as a \emph{numerical prior}. Restricting the learned map to
+this correction reduces the required Fourier modes and trainable parameters. Once trained across the
+parameter domain, generating each field and waveform requires one reduced-resolution solve and
+one hFNO evaluation, amortising high-accuracy Kerr ringdown modelling. On 128 test samples for the
+mode-separated $(\ell,m)=(4,2)$ Teukolsky problem, the corrected fields and waveforms achieve median
+relative complex $L^2$ errors of $0.78\%$ and $1.86\%$, respectively. End-to-end hFNO inference
+achieves a median wall-clock speedup of $18\times$ over the fine-grid $N=801$ Teukolsky solve.
 \end{abstract}
 
 \section{Introduction}
 \label{sec:introduction}
 
-Accurate Kerr ringdown modelling across black-hole spin and initial-pulse parameters requires
-repeated high-resolution Teukolsky evolutions. Neural operators generalise PDE solution maps
-across parameter spaces \citep{Lu2021deeponet,Li2021fno,Kovachki2023neuralop}.
+Accurate Kerr ringdown modelling across black-hole spin and Gaussian initial data is
+computationally expensive because each parameter configuration requires a separate
+high-resolution finite-difference Teukolsky solve
+\citep{Teukolsky1973,Zhu2024challenges}. The solver discretises the compactified radial
+coordinate $\sigma$ using $N$ uniformly spaced points and advances the resulting
+method-of-lines system with explicit fourth-order Runge--Kutta integration. Because the
+CFL-limited time step decreases in proportion to the radial grid spacing, increasing $N$
+increases both the number of spatial degrees of freedom and the number of time steps required
+to reach a fixed final time.
 
-We introduce a hybrid Fourier neural operator (hFNO) trained across the parameter space to
-correct an $N=101$ Teukolsky field, which serves as the numerical prior. Training is thereby
-amortised over subsequent parameter values; inference at each value requires one $N=101$
-evolution and one hFNO forward pass. To reduce the separate cost of generating training data,
-we construct targets by fourth-order Richardson extrapolation of $N=201$ and $N=401$ fields,
-reserving $N=801$ fields for evaluation.
+Neural operators learn PDE solution maps across parameter spaces
+\citep{Lu2021deeponet,Li2021fno,Kovachki2023neuralop}. A direct parameter-to-field FNO must
+construct the full mode-separated complex field from the black-hole spin and initial-data
+parameters alone. Resolving this phase-sensitive time--radial field can require many retained
+Fourier modes. In a dense FNO layer, the spectral parameter count is proportional to the product
+of the temporal and radial mode counts and the squared channel width \citep{Li2021fno}. Direct
+full-field modelling can therefore produce a prohibitively large network.
 
-Across 128 test samples, the hFNO-corrected field has a median relative field error of
-$0.78\%$ against the $N=801$ reference fields; the $N=101$ evolution requires an estimated
-$1.6\%$ of the grid-point updates of the $N=801$ reference evolution.
+We introduce a hybrid Fourier neural operator (hFNO) that adds a learned correction to an
+$N=101$ Teukolsky field used as a \emph{numerical prior}. For the same spin and initial data,
+the numerical prior and the higher-accuracy field approximate the same continuum initial-value
+problem, but the prior is obtained at substantially lower numerical cost. It already contains
+the propagation, scattering, phase evolution, and boundary behaviour resolved by the
+reduced-resolution solver. The hFNO therefore learns only the correction required to obtain the
+higher-accuracy field. Learning this correction rather than the complete field requires fewer
+retained Fourier modes and trainable parameters, keeping the hFNO compact and inexpensive to
+evaluate. The prior also supplies solver-derived physical structure through the
+model input without adding an auxiliary PDE residual term to the supervised training objective
+\citep{Raissi2019pinn,Wang2021gradient}.
+
+Training one hFNO across the parameter domain amortises high-accuracy Kerr ringdown modelling
+because each subsequent field and waveform requires one $N=101$ finite-difference solve and one
+inexpensive hFNO evaluation rather than a fine-grid $N=801$ Teukolsky solve.
+
+Supervised training presents a separate computational cost because every numerical prior must
+be paired with a higher-accuracy field. Using an $N=801$ field for every training sample would
+shift substantial high-resolution simulation cost to dataset generation. We instead obtain this
+field by fourth-order Richardson extrapolation of the $N=201$ and $N=401$ fields. These fields
+use the same fourth-order discretisation on radial grids related by a refinement factor of two.
+Under the corresponding asymptotic error expansion, Richardson extrapolation cancels the leading
+discretisation-error term \citep{Richardson1911}. Since the $N=101$ solve already supplies the
+numerical prior, each training sample requires only these two additional reduced-resolution solves.
+
+Across 128 test samples for the mode-separated $(\ell,m)=(4,2)$ Teukolsky problem, the corrected
+fields and outgoing waveforms achieve median relative complex $L^2$ errors of $0.78\%$ and
+$1.86\%$, respectively. On a spin-stratified timing subset of 16 test samples, end-to-end hFNO
+inference achieves an $18.0\times$ median wall-clock speedup over the fine-grid $N=801$ Teukolsky
+solve.
 
 \section{Related Work}
 \label{sec:related}
 
 \paragraph{\mbox{Waveform surrogates.}}
-Gravitational-wave surrogate models amortise expensive waveform calculations by
-constructing a reduced representation of a precomputed waveform family and interpolating
-its parameter dependence
-\citep{Field2014surrogate,Blackman2015surrogate,Varma2019surrogate}. Once trained, these
-surrogates provide a waveform without a new numerical-relativity simulation. Our method
-instead retains one reduced-resolution Teukolsky evolution for each parameter value and
-learns to correct its mode-separated field before the outgoing waveform is extracted.
+Gravitational-wave surrogate models construct reduced representations of precomputed waveform families and
+interpolate their dependence on physical parameters, enabling rapid waveform generation across the parameter
+domain \citep{Field2014surrogate,Blackman2015surrogate,Varma2019surrogate}. Once constructed,
+these surrogates generate waveforms without additional numerical-relativity simulations.
+\citet{Zhong2025bhp2nr} use machine learning to map waveforms from point-particle black-hole
+perturbation theory to numerical-relativity waveforms. These methods model waveforms directly,
+whereas our hFNO corrects the reduced-resolution Teukolsky field computed for each parameter
+configuration.
 
 \paragraph{Neural operators.}
 DeepONet and the FNO learn nonlinear operators between function spaces
 \citep{Lu2021deeponet,Li2021fno}. The FNO parameterises its integral kernels in Fourier
-space, while the general neural-operator framework establishes approximation and
-discretisation properties for learned operators \citep{Kovachki2023neuralop}. Standard
-formulations map coefficient fields, forcing, or initial data directly to a PDE solution.
-In our formulation, the hFNO maps the numerical prior and parameter channels to an additive
-correction.
+space, while the general neural-operator framework provides a universal-approximation
+result and a discretisation-invariant formulation of learned operators
+\citep{Kovachki2023neuralop}. In common PDE applications, neural operators map coefficient
+fields or initial conditions directly to solution fields. The hFNO instead
+takes the numerical prior, black-hole spin, and initial radial profile as inputs and
+learns an additive field correction.
 
 \paragraph{Hybrid and multifidelity PDE models.}
-Learned discretisations and hybrid numerical--neural solvers use neural networks to
-compensate for coarse-grid or unresolved-scale errors
+Learned discretisations and hybrid numerical--neural solvers improve coarse-grid
+solutions by learning corrections for discretisation errors or unresolved dynamics
 \citep{BarSinai2019discretization,Kochkov2021mlcfd,Um2020solverloop,Liu2022ppnn}.
 Multifidelity neural operators combine data of different fidelity and can learn the
 discrepancy between low- and high-fidelity solution operators
 \citep{Lu2022multifidelity,Howard2023multifidelity}. PEDS couples a differentiable
 low-fidelity simulator to a neural generator and trains the composite model against
-high-fidelity solver outputs \citep{Pestourie2023peds}. P$^2$C$^2$Net alternates learned
-corrections with updates from a trainable coarse-grid PDE block \citep{Wang2024p2c2}.
-MultiPDENet combines neural correction at a coarse time scale with an RK4 physics block at
-a finer time scale \citep{Wang2025multipdenet}. These methods couple learned corrections to
-numerical time stepping; the hFNO instead learns a field-to-field correction external to the
-time integrator. RELift composes a coarse-grid integrator with a learned coarse-to-fine
-operator to approximate fine-grid propagation \citep{Bassi2026relift}.
-\emph{Predicting Change, Not States} uses fourth-order Richardson extrapolation to
-construct temporal-derivative targets for neural PDE surrogates \citep{Zhou2025change}.
-In our setting, Richardson extrapolation constructs a time--radial field, and the hFNO
-learns the correction from the numerical prior to that field.
+high-fidelity solver outputs \citep{Pestourie2023peds}. P$^2$C$^2$Net combines a trainable
+coarse-grid PDE block with a neural network that corrects the evolving solution
+\citep{Wang2024p2c2}. MultiPDENet advances coarse-grid states with an RK4 physics block at
+fine time steps and applies neural corrections within a multiscale time-integration scheme
+\citep{Wang2025multipdenet}. RELift learns a coarse-to-fine propagator and composes it with a
+coarse-grid numerical integrator for autoregressive forecasting \citep{Bassi2026relift}. In
+contrast, the hFNO applies a single correction to the numerical prior.
+\emph{Predicting Change, Not States} uses Richardson extrapolation to
+estimate temporal derivatives used as training targets for neural PDE surrogates
+\citep{Zhou2025change}. By contrast, we use fourth-order Richardson extrapolation of the
+$N=201$ and $N=401$ Teukolsky fields to obtain the higher-accuracy field from which each
+correction target is formed.
 
 \paragraph{Machine learning for black-hole perturbations.}
-Previous neural studies of black-hole perturbations have considered physics-informed
-solutions to individual differential equations and direct calculations of QNM spectra and
-eigenfunctions \citep{Cornell2022pinnqnm,Luna2022teukolskypinn,Luna2024qnm}.
-Recent physics-informed operator learning extends spectral calculations across Kerr spin
-and overtone families \citep{Gu2026spectra}. Our hFNO addresses a different task: it
-learns a correction for a parameterised family of complex Kerr ringdown fields.
+Physics-informed neural networks have been used to solve black-hole perturbation eigenvalue
+problems and compute QNM frequencies and eigenfunctions
+\citep{Cornell2022pinnqnm,Luna2022teukolskypinn,Luna2024qnm}. Recent work uses
+physics-informed operator learning to compute Kerr QNM spectra across spin and overtone
+number \citep{Gu2026spectra}. Hyperboloidal Teukolsky evolutions of ingoing pulses have also
+been used to study ringdown with both temporal and spatial field information
+\citep{Zhu2024challenges}. These studies compute QNM spectra or analyse ringdown dynamics,
+whereas the hFNO accelerates the generation of mode-separated Teukolsky fields for Kerr ringdown
+across black-hole spin and Gaussian initial data.
 
 \section{Kerr Ringdown Modelling}
 \label{sec:kerr}
 
-\subsection{Parametric Kerr Evolution}
+\subsection{Kerr Initial-Value Problem}
 \label{sec:kerr_problem}
 
 We use geometrised units and set the black-hole mass to $M=1$. We denote a parameter
-value by
+configuration by
 \begin{equation}
     \vect q=(a/M,r_0/M,w/M)\in\mathcal Q.
     \label{eq:q}
 \end{equation}
+Here $J$ is the black-hole angular momentum and $a=J/M$ is the Kerr spin parameter, so
+$a/M=J/M^2$ is the dimensionless spin.
+The quantities $r_0/M$ and $w/M$ specify the centre and width of the Gaussian initial data.
+The horizon radii are
+$r_\pm=M\pm\sqrt{M^2-a^2}$.
 The numerical solution operator maps $\vect q$ to a complex field
 \begin{equation}
     \mathcal S(\vect q)=\Psi_{\vect q}(\tau,\sigma),
     \qquad (\tau,\sigma)\in[0,220M]\times[0,1].
     \label{eq:solution_operator}
 \end{equation}
-The compactified radial coordinate is $\sigma=r_+/r$: $\sigma=1$ denotes the event
-horizon and $\sigma=0$ denotes future null infinity $\scri$. Hyperboloidal time slices
+The compactified radial coordinate is $\sigma=r_+/r$. The event horizon lies at $\sigma=1$,
+while future null infinity $\scri$ lies at $\sigma=0$. Hyperboloidal time slices
 connect these boundaries, which are both outflow boundaries in the adopted formulation
-\citep{Zenginoglu2011,Harms2013,PanossoMacedo2020}. The solver evolves the regularised field
+\citep{Zenginoglu2011,Harms2013,PanossoMacedo2020}. We use spin weight $s=-2$ and solve the
+mode-separated radial Teukolsky equation for $(\ell,m)=(4,2)$. The solver evolves the
+regularised field
 \begin{equation}
     \Psi=\psi\,\sigma^3(1-\sigma)^{-2-i\beta},
     \qquad \beta=\frac{ma}{r_+-r_-}.
     \label{eq:rescale}
 \end{equation}
+Here $\psi$ denotes the mode-separated spin-weight $-2$ Teukolsky field before regularisation.
 The outgoing perturbation waveform is the field trace at future null infinity,
 \begin{equation}
     \Psi_{\scri,\vect q}(\tau)=\Psi_{\vect q}(\tau,0).
@@ -758,13 +806,12 @@ The outgoing perturbation waveform is the field trace at future null infinity,
 We call $\Psi_{\vect q}(\tau,\sigma)$ the \emph{field} and its null-infinity trace
 $\Psi_{\scri,\vect q}(\tau)$ the \emph{waveform}.
 
-We use spin weight $s=-2$ and solve the mode-separated radial Teukolsky equation for
-$(\ell,m)=(4,2)$. At each spin, the spheroidal separation constant is evaluated at the
-fundamental $n=0$ QNM frequency. The index $n=0$ therefore identifies the frequency used
-to set the separation constant; it does not restrict the evolution from Gaussian initial
-data to a single QNM. The calculation is a $1+1$ radial evolution with fixed $(\ell,m)$ and
-separation constant, rather than a generic $2+1$ angular evolution. The initial
-perturbation is the Gaussian pulse
+At each spin, the fundamental $n=0$ Kerr QNM frequency $\omega_{420}$ is used to determine the
+radial separation constant $\lambda$. The index $n=0$ therefore identifies the frequency used
+to set $\lambda$; it does not restrict the evolution from Gaussian initial data to a single
+QNM. We solve the mode-separated $1+1$-dimensional Teukolsky problem for fixed $(\ell,m)$ with
+this spin-dependent separation constant rather than the $2+1$-dimensional Teukolsky equation. We
+prescribe Gaussian initial data
 \begin{equation}
     \Psi(0,r)=\exp\!\left[-\frac{(r-r_0)^2}{2w^2}\right],
     \qquad \partial_\tau\Psi(0,r)=0,
@@ -774,17 +821,15 @@ with
 \begin{equation}
     a/M\in[0,0.95],\quad r_0/M\in[8,11],\quad w/M\in[1,1.5].
 \end{equation}
-We use the $\ell=4$ sector because its higher-frequency, shorter-wavelength structure is
-more demanding to resolve spatially than that of the dominant $\ell=2$ sector
-\citep{Leaver1985,Stein2019qnm}.
+We study the $(\ell,m)=(4,2)$ mode.
 
 \subsection{Resolution and Numerical Cost}
 \label{sec:hierarchy}
 
 Let $u_N^{(p)}(\vect q)$ denote a numerical solution computed with $N$ radial points and
 a spatial discretisation of order $p$. All fields are stored at intervals of $0.25M$ on the
-same temporal grid. Constructing the numerical prior and Richardson field therefore requires
-interpolation only in the radial coordinate.
+same temporal grid. Constructing the numerical prior and Richardson-extrapolated field therefore
+requires interpolation only in the radial coordinate.
 Table~\ref{tab:hierarchy} specifies the role of each resolution.
 \begin{table}[t]
 \caption{Roles of the numerical solutions.}
@@ -804,38 +849,35 @@ $u_{801}^{(4)}$ & fourth order & $N=801$ reference field used only for evaluatio
 \end{table}
 
 The method-of-lines solver uses classical fourth-order Runge--Kutta time integration, a
-characteristic CFL factor of $0.4$, and Kreiss--Oliger dissipation with strength $0.2$.
+Courant factor of $0.4$, and Kreiss--Oliger dissipation with strength $0.2$.
 The $N=101$ evolution uses second-order centred differences, whereas the $N=201$, $N=401$,
 and $N=801$ evolutions use fourth-order centred differences. Appendix~\ref{app:numerics}
 specifies the characteristic system and discretisation.
 
 The explicit CFL condition provides a resolution-dependent work estimate. At a fixed
 final time, $\Delta\tau\propto\Delta\sigma\propto(N-1)^{-1}$ to leading order. The
-number of Runge--Kutta steps therefore scales as $N-1$, and each right-hand-side
-evaluation updates $N$ radial points. The resulting grid-point-update count scales as
+number of Runge--Kutta steps therefore scales as $N-1$, and each right-hand side
+evaluation updates $N$ radial points. The resulting number of grid-point updates scales as
 $W_N\propto N(N-1)$. For the resolutions used here,
 \begin{equation}
-    \frac{W_{101}}{W_{801}}\simeq0.0158,
-    \qquad
-    \frac{W_{201}+W_{401}}{W_{801}}\simeq0.313.
+    \frac{W_{101}}{W_{801}}\simeq0.0158.
     \label{eq:work_scaling}
 \end{equation}
-Under this estimate, the $N=101$ evolution used to construct the numerical prior requires
-$1.6\%$ as many grid-point updates as the $N=801$ reference evolution. The $N=201$ and
-$N=401$ evolutions used to construct the Richardson field require $31.3\%$ as many updates.
-Generating the input and target for one training sample therefore requires $32.9\%$ as many
-grid-point updates as one $N=801$ evolution. This work is incurred during training-data
-generation; at inference, only the $N=101$ evolution recurs for each new parameter value.
-These ratios are not wall-clock speedups: they exclude network training, interpolation, an
-hFNO forward pass, and differences in arithmetic cost per grid point.
+Under this estimate, the $N=101$ Teukolsky solve used to construct the numerical prior requires
+$1.6\%$ as many grid-point updates as the fine-grid $N=801$ Teukolsky solve. The $N=101$ solve
+is the only finite-difference solve required at inference. This analytical ratio is not a wall-clock
+speedup because it excludes interpolation, hFNO evaluation, fixed implementation costs, and
+differences in arithmetic cost per grid point. End-to-end wall-clock measurements are reported
+in Section~\ref{sec:timing_results}; the corresponding update-count estimates for target
+construction are given in Appendix~\ref{app:benchmark}.
 
 \section{Hybrid Fourier Neural Operator}
 \label{sec:method}
 \label{sec:kerr-method}
 
-Rather than training a separate correction at each parameter value, the hFNO learns one
-additive complex-field map from the numerical prior $P$ over $\mathcal Q$. It is trained on the
-normalised difference $(R-P)/\eta$ between $P$ and the Richardson field $R$.
+The hFNO learns an additive correction to the numerical prior $P$ over $\mathcal Q$. It is
+trained on the normalised correction $(R-P)/\eta$, where $R$ is the Richardson-extrapolated
+field.
 Figure~\ref{fig:kerr-arch} distinguishes the training-only target construction from the
 inference path.
 
@@ -861,23 +903,24 @@ inference path.
 ]
     \node[ic] (ic) {parameter vector $\vect q=(a/M,\,r_0/M,\,w/M)$};
   \node[solve, below=5mm of ic] (c101)
-       {numerical prior from an $N=101$ Teukolsky evolution\\
+       {numerical prior from an $N=101$ Teukolsky solve\\
         $P=\cU_{101\rightarrow801}u_{101}^{(2)}$};
   \node[inp, below=5mm of c101] (chan)
-      {normalise by $\eta=\mathrm{rms}(|P|)$\\
-       input channels: $\mathrm{Re}\,P/\eta$, $\mathrm{Im}\,P/\eta$,\\
-       broadcast $a/M$, and $\mathrm{Re}\,P(\tau{=}0)/\eta$};
+       {normalise by $\eta=\mathrm{rms}(|P|)$\\
+        four data channels $X_{\mathrm{data}}$ from $P$, $a/M$, and $P(\tau{=}0)$\\
+        append normalised coordinates $\bar{\tau}$ and $\bar{\sigma}$\\
+        $X=[X_{\mathrm{data}},\bar{\tau},\bar{\sigma}]$};
   \node[fno, below=5mm of chan] (fno)
      {four-layer 2-D FNO $\mathcal{H}_{\theta}$\\
       width $48$, modes $(64,24)$,
       $7.7\times 10^{6}$ parameters};
     \node[outn, below=6mm of fno] (res)
-      {two-channel correction $\mathcal{H}_{\theta}(X)$};
+      {two-channel normalised correction $\mathcal{H}_{\theta}(X)$};
   \node[sum, below=5mm of res] (sum) {$+$};
   \node[outn, fill=orange!45, below=5mm of sum] (hyb)
       {$\widehat\Psi_{\theta}=P+\eta[\mathcal{H}_{\theta,1}(X)
       +i\mathcal{H}_{\theta,2}(X)]$\\
-        waveform: $\widehat\Psi_{\scri,\theta}(\tau)=\widehat\Psi_\theta(\tau,0)$};
+        outgoing waveform $\widehat\Psi_{\scri,\theta}(\tau)=\widehat\Psi_\theta(\tau,0)$};
   \draw[arr] (ic) -- (c101);
   \draw[arr] (c101) -- (chan);
   \draw[arr] (chan) -- (fno);
@@ -888,7 +931,7 @@ inference path.
         node[pos=0.5, above, font=\scriptsize, blue!55!black]{add prior $P$}
         |- (sum.west);
   \node[tgt, right=22mm of res] (tgt)
-      {Richardson field on the 801-point radial grid\\
+      {Richardson-extrapolated field on the 801-point radial grid\\
         $R = (16\,\cU_{401\rightarrow801}u_{401}^{(4)}
         -\cU_{201\rightarrow801}u_{201}^{(4)})/15$\\
         $Y = (R - P)/\eta$};
@@ -902,20 +945,20 @@ inference path.
   \draw[arrt] (gback) |- (fno.east)
         node[pos=0.7, above, font=\scriptsize]{$\nabla_{\theta}\mathcal{L}$};
 \end{tikzpicture}}
-\caption{Training and inference paths for the Kerr hFNO. The interpolated $N=101$ field
-forms the numerical prior $P$, which the hFNO maps to an additive correction. During
-training, the $N=201$ and $N=401$ fields form the Richardson field $R$; the normalised difference
-$(R-P)/\eta$ is the correction target $Y$. The Richardson branch and parameter updates are
-absent at inference.}
+\caption{Training and inference paths for the Kerr hFNO. The interpolated $N=101$ field forms
+the numerical prior $P$. The four data channels are augmented with normalised time and radial
+coordinate channels to form the hFNO input $X$. During training, $R$ is obtained by Richardson extrapolation of the $N=201$ and
+$N=401$ fields. The normalised correction $(R-P)/\eta$ is the correction target $Y$. The
+branch used to construct $R$ is active only during training.}
 \label{fig:kerr-arch}
 \end{figure*}
 
 \subsection{Numerical Prior}
 \label{sec:prior}
 
-For each parameter value, a fixed quintic B-spline operator interpolates the second-order
-$N=101$ solution onto the 801-point radial grid used by the hFNO. This gives the numerical
-prior,
+For each parameter configuration, a precomputed quintic B-spline operator interpolates the
+second-order $N=101$ solution onto the 801-point radial grid used by the hFNO. This gives the
+numerical prior,
 \begin{equation}
     P(\vect q)=\cU_{101\rightarrow801}\,u_{101}^{(2)}(\vect q),
     \label{eq:prior}
@@ -929,19 +972,22 @@ We define the sample-dependent root-mean-square amplitude
     |P_{ij}(\vect q)|^2\right]^{1/2}.
     \label{eq:scale}
 \end{equation}
-The network input is
+We denote the four data channels by
 \begin{equation}
-    X(\vect q)=\left[
+    X_{\mathrm{data}}(\vect q)=\left[
     \frac{\RePart P}{\eta},\,
     \frac{\ImPart P}{\eta},\,
     \frac{a}{M},\,
     \frac{\RePart P(0,\cdot)}{\eta}
     \right].
-    \label{eq:input}
+    \label{eq:data_channels}
 \end{equation}
 The spin value is broadcast over the time--radial grid, and the initial radial profile is
 broadcast over time. The initial-profile channel encodes $r_0$ and $w$; the first two
 channels contain the real and imaginary parts of the numerical prior.
+The implementation appends normalised time and radial coordinate channels, denoted
+$\bar{\tau}$ and $\bar{\sigma}$, to form the six-channel hFNO input
+$X=[X_{\mathrm{data}},\bar{\tau},\bar{\sigma}]$.
 
 We write $\cH_\theta(X)=[\cH_{\theta,1}(X),\cH_{\theta,2}(X)]$ for the hFNO output. Its two
 channels represent the normalised real and imaginary parts of the additive correction. The
@@ -954,12 +1000,13 @@ channels represent the normalised real and imaginary parts of the additive corre
     \label{eq:reconstruct}
 \end{equation}
 
-\subsection{Richardson Field and Correction Target}
+\subsection{Richardson-Extrapolated Field and Correction Target}
 \label{sec:richardson}
 
-Direct supervision with $u_{801}^{(4)}$ would require an $N=801$ evolution for every
-training sample. Because the numerical prior $P$ has already been computed as the model
-input, only two additional evolutions are required to form the correction target. We use the
+Constructing the correction target from $u_{801}^{(4)}$ would require an $N=801$ finite-difference
+solve for every training sample. Because the numerical prior $P$ has already been computed as
+the model input, only two additional reduced-resolution solves are required to form the
+correction target. We use the
 $N=201$ and $N=401$ solutions, which share the same fourth-order spatial discretisation and whose
 radial grid spacings form an exact $2{:}1$ refinement pair. After both solutions are
 interpolated onto the 801-point radial grid used by the hFNO, Richardson extrapolation gives
@@ -984,11 +1031,10 @@ validation loss, and checkpoint selection. They are used only for evaluation.
 \subsection{Architecture and Optimisation}
 \label{sec:architecture}
 
-The hFNO maps $X$ to a two-channel correction on the same time--radial grid as the numerical
-prior. It is implemented with NeuralOperator version 2.0.0. The architecture contains four
+The hFNO maps $X$ to a two-channel normalised correction on the same time--radial grid as the numerical
+prior. It is implemented with \texttt{neuraloperator} 2.0.0. The architecture contains four
 Fourier layers of width $48$,
-each retaining $64$ temporal and $24$ radial modes. Unit-grid coordinate channels are
-appended to the input. Before the spectral layers, the implementation applies symmetric
+each retaining $64$ temporal and $24$ radial modes. Before the spectral layers, the implementation applies symmetric
 zero-padding with a padding fraction of $0.08$ along each dimension. The remaining
 architectural settings are listed in Appendix~\ref{app:fno}. The model contains
 $7{,}697{,}042$ trainable parameters and is trained
@@ -1009,11 +1055,10 @@ checkpoint with the lowest validation mean-squared error is retained.
 \subsection{Inference}
 \label{sec:amortised}
 
-The hFNO parameters are optimised once across the parameter domain; this is the amortisation
-studied here. Each inference calculation then requires one $N=101$ evolution to construct the
-numerical prior and one hFNO forward pass to obtain the corrected field. The $N=201$ and
-$N=401$ evolutions are confined to target construction, while the $N=801$ evolutions are used
-only for evaluation.
+The hFNO is trained once across the parameter domain and then applied to numerical priors for
+new parameter configurations. At inference, generating each corrected field and waveform
+requires one $N=101$ finite-difference Teukolsky solve and one hFNO evaluation instead of a
+fine-grid $N=801$ Teukolsky solve.
 
 
 \section{Experiments}
@@ -1026,21 +1071,41 @@ The training, validation, and test sets contain $1{,}024$, $128$, and $128$ para
 samples, respectively. They are non-overlapping blocks of one scrambled Sobol sequence over
 the domain in Section~\ref{sec:kerr_problem}. Each sample contains its
 parameter vector and the four numerical fields in Table~\ref{tab:hierarchy}. All field
-errors are evaluated on the fixed $881\times801$ time--radial grid. The $N=801$ fields are
-used only as evaluation references; they are excluded from target construction,
+errors are evaluated on the fixed $881\times801$ time--radial grid. The $N=801$ reference fields
+are used only for evaluation and are excluded from target construction,
 optimisation, the validation loss, and checkpoint selection.
 
 For any complex field $\widetilde\Psi$, the primary metric is the relative
-full-field error
+field error
 \begin{equation}
     \epsilon_{\mathrm{field}}=
     \frac{\|\widetilde\Psi-u_{801}^{(4)}\|_2}
          {\|u_{801}^{(4)}\|_2}.
     \label{eq:field_metric}
 \end{equation}
-We report the mean, median, $90$th percentile, and a percentile-bootstrap $95\%$
-confidence interval for the median across the $128$ test samples. The bootstrap uses
-$10{,}000$ resamples.
+We report the mean, median, and $90$th percentile across the $128$ test samples. A $95\%$
+confidence interval for the median is estimated using $10{,}000$ percentile bootstrap resamples.
+
+For the outgoing waveform, we use the corresponding relative complex $L^2$ error,
+\begin{equation}
+    \epsilon_{\mathrm{wave}}=
+    \frac{\|\widetilde\Psi(\cdot,0)-u_{801}^{(4)}(\cdot,0)\|_2}
+         {\|u_{801}^{(4)}(\cdot,0)\|_2}.
+    \label{eq:waveform_metric}
+\end{equation}
+This metric is evaluated over $\tau/M\in[0,220]$, sampled at
+intervals of $0.25M$, without temporal or phase alignment. Waveform statistics and confidence
+intervals use all $128$ test samples, with $10{,}000$ percentile bootstrap resamples.
+
+End-to-end wall-clock time is measured on a fixed subset of $16$ test configurations selected
+independently of runtime, with four configurations from each spin bin in
+Table~\ref{tab:spin_summary}. Each configuration is timed three times. We first take the median
+over repetitions for each configuration and then summarise the resulting $16$ values. End-to-end
+hFNO inference and the fine-grid $N=801$ Teukolsky solve are timed within the same Slurm
+allocation. The finite-difference solves use one
+thread of an AMD EPYC 7763 CPU, and the hFNO is evaluated with a batch size of one on an NVIDIA
+A100-SXM4-80GB GPU. The benchmark measures steady-state wall-clock time after one-time initialisation;
+the complete protocol is given in Appendix~\ref{app:benchmark}.
 
 \subsection{Full-Field Error}
 \label{sec:field_results}
@@ -1054,8 +1119,8 @@ demonstrating close agreement with the $N=801$ reference field on this test set.
 
 \begin{table}[t]
 \caption{Relative complex-field $L^2$ errors on the 128 test samples. Entries are
-percentages. The final column gives a percentile-bootstrap $95\%$ confidence interval
-for the median.}
+percentages. The final column gives a $95\%$ confidence interval for the median obtained by
+percentile bootstrap.}
 \label{tab:field_summary}
 \centering
 \small
@@ -1066,7 +1131,7 @@ Field & Mean & Median & P90 & Median 95\% CI \\
 \midrule
 Numerical prior & 59.58 & 59.53 & 80.16 & $[55.04,\,64.71]$ \\
 hFNO-corrected field & 0.889 & 0.777 & 1.202 & $[0.746,\,0.843]$ \\
-Richardson field & 0.0264 & 0.00793 & 0.0577 & $[0.00616,\,0.01195]$ \\
+Richardson-extrapolated field & 0.0264 & 0.00793 & 0.0577 & $[0.00616,\,0.01195]$ \\
 \bottomrule
 \end{tabular}%
 }
@@ -1074,8 +1139,8 @@ Richardson field & 0.0264 & 0.00793 & 0.0577 & $[0.00616,\,0.01195]$ \\
 
 Figure~\ref{fig:kerr-pointwise} shows the pointwise magnitude error for the test sample
 with $\vect q=(0.700011,9.39177,1.36137)$, whose spin is closest to $a/M=0.7$. The numerical
-prior has its largest error during the high-amplitude burst. The corrected field removes
-most of this error, with a lower-amplitude residual remaining at later times.
+prior has its largest error during the initial transient. The corrected field removes
+most of this error, although a lower-amplitude error remains at later times.
 
 \begin{figure}[t]
 \centering
@@ -1095,10 +1160,58 @@ $\vect q=(a/M,r_0/M,w/M)=(0.700011,9.39177,1.36137)$. Both panels show
 $\bigl||\widetilde\Psi|-|u_{801}^{(4)}|\bigr|$ on the same
 logarithmic colour scale, with $\widetilde\Psi$ denoting the numerical prior in panel (a)
 and the corrected field in panel (b). The corrected field removes most of the
-numerical-prior error during the burst, while
-a lower-amplitude residual remains at later times.}
+numerical-prior error during the initial transient, although
+a lower-amplitude error remains at later times.}
 \label{fig:kerr-pointwise}
 \end{figure}
+
+\subsection{End-to-End Wall-Clock Performance}
+\label{sec:timing_results}
+
+Table~\ref{tab:accuracy_cost} reports the measured accuracy and wall-clock time for the hFNO
+and the fine-grid $N=801$ Teukolsky solve. End-to-end hFNO inference includes the $N=101$ finite-difference solve,
+application of the precomputed interpolation operator, construction and transfer of the network
+input, hFNO evaluation, reconstruction of the corrected field, and waveform extraction. The time
+reported for the fine-grid solve includes the $N=801$ finite-difference solve and waveform extraction.
+
+\begin{table}[t]
+\caption{Accuracy and steady-state wall-clock performance. Errors are medians over all 128
+test samples; times are medians over the fixed 16-configuration timing subset. The paired
+speedup is computed for each configuration before taking the median and therefore is not the
+ratio of the two reported median times.}
+\label{tab:accuracy_cost}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lrrrr@{}}
+\toprule
+Method & \shortstack{Field\\error} & \shortstack{Waveform\\error} & \shortstack{Time\\(s)} & \shortstack{Paired\\speedup} \\
+\midrule
+\shortstack[l]{End-to-end hFNO\\inference} & $0.777\%$ & $1.856\%$ & 4.70 & $18.02\times$ \\
+\shortstack[l]{Fine-grid $N=801$\\Teukolsky solve} & reference & reference & 83.90 & $1\times$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+The median paired speedup is $18.02\times$. For the fixed timing subset, the $95\%$ confidence
+interval obtained using percentile bootstrap stratified by spin bin is $[17.90,18.16]\times$. The
+$N=101$ finite-difference solve accounts for a median
+$4.64$~s of the $4.70$~s end-to-end hFNO inference time. The hFNO evaluation requires $45.9$~ms, while
+interpolation, input construction, data transfer, field reconstruction, and waveform
+extraction together require approximately $15$~ms. The hFNO evaluation therefore adds
+little wall-clock time relative to the reduced-resolution finite-difference solve.
+
+We separately measured the time required to construct a training input and the unnormalised
+field correction $R-P$. The reduced-resolution procedure constructs $P$, obtains $R$ by
+Richardson extrapolation, and forms $R-P$. Including the $N=101$, $N=201$, and $N=401$
+finite-difference solves, this procedure required a median of $55.94$~s. The $N=801$ alternative
+required $88.58$~s. It was timed only for this comparison and was not
+used in training, validation, or model selection. The median paired speedup is $1.59\times$.
+Defining the relative time saving for configuration
+$i$ as $r_i=1-T_{\mathrm{Richardson},i}/T_{801,i}$, the median $r_i$ is $37.3\%$.
+Target normalisation, data storage, and one-time initialisation are excluded from both
+measurements.
 
 \subsection{Field Error Across Spin}
 \label{sec:spin_results}
@@ -1106,18 +1219,18 @@ a lower-amplitude residual remains at later times.}
 Figure~\ref{fig:kerr-vs-spin} shows that the numerical-prior error increases with
 spin. Its median rises from $51.2\%$ for $a/M\in[0,0.3)$ to $73.6\%$ for
 $a/M\in[0.8,0.95]$. Across the same bins, the median corrected-field error increases
-from $0.70\%$ to $1.08\%$ (Table~\ref{tab:spin_summary}). It therefore remains close to
+from $0.70\%$ to $1.08\%$ (Table~\ref{tab:spin_summary}). The median corrected-field error therefore remains close to
 $1\%$ even as the numerical-prior error increases.
 
 \begin{table}[t]
 \caption{Median relative field error by spin bin. Entries are percentages; $n$ is the
-number of test samples in each bin.}
+number of test samples in each bin, and $R$ denotes the Richardson-extrapolated field.}
 \label{tab:spin_summary}
 \centering
 \small
 \begin{tabular}{@{}lrrrr@{}}
 \toprule
-$a/M$ & $n$ & \shortstack{Numerical\\prior} & \shortstack{hFNO-\\corrected} & \shortstack{Richardson\\field} \\
+$a/M$ & $n$ & \shortstack{Numerical\\prior} & \shortstack{hFNO-\\corrected} & $R$ \\
 \midrule
 $[0.0,0.3)$ & 41 & 51.2 & 0.70 & 0.0036 \\
 $[0.3,0.6)$ & 40 & 59.1 & 0.70 & 0.0058 \\
@@ -1142,10 +1255,15 @@ and Richardson-extrapolated field are measured against the $N=801$ reference fie
 \label{sec:waveform_results}
 
 The full-field norm does not isolate the outgoing waveform at future null infinity.
+Across the $128$ test samples, the corrected waveform has a median relative complex $L^2$
+error of $1.86\%$. The $95\%$ confidence interval obtained using percentile bootstrap is
+$[1.77,1.99]\%$. The $90$th-percentile error is $3.42\%$.
 Figure~\ref{fig:kerr-ringdown} compares the waveforms extracted from the numerical prior,
-corrected field, and $N=801$ reference field. The corrected waveform follows the reference
-through the prompt response and dominant oscillations. Beyond $\tau\simeq100M$, its
-magnitude approaches a residual level of approximately $10^{-3}$--$10^{-2}$ rather than
+corrected field, and $N=801$ reference field for the test configuration whose spin is closest
+to $a/M=0.7$. The
+corrected waveform follows the reference through the prompt response and dominant
+oscillations. Beyond $\tau\simeq100M$, its
+magnitude reaches a floor of approximately $10^{-3}$--$10^{-2}$ rather than
 continuing to follow the reference decay. Because the loss averages squared absolute errors
 uniformly over the time--radial grid, this low-amplitude interval contributes little to the
 training objective.
@@ -1164,58 +1282,62 @@ $10^{-3}$--$10^{-2}$.}
 \label{fig:kerr-ringdown}
 \end{figure}
 
-\newpage
-
 \section{Discussion}
 \label{sec:discussion}
 
-The reduction in field error supports the central premise of the method: despite its large
-error, the numerical prior contains a solver-generated approximation to the
-parameter-dependent propagation, scattering, and phase evolution from which the hFNO learns
-an accurate additive correction. The corrected-field error remains near $1\%$ across the
-spin range even as the numerical-prior error increases toward $a/M=0.95$.
+The corrected-field error remains near $1\%$ across the spin range even as the numerical-prior
+error increases toward $a/M=0.95$. This result shows that the learned correction remains accurate
+as the reduced-resolution approximation deteriorates with increasing spin.
 
-The resolution-dependent solver work that recurs at inference is limited to the $N=101$
-evolution, which uses an estimated $1.6\%$ as many grid-point updates as the $N=801$ reference
-evolution. Together with one hFNO forward pass, this produces a corrected field with a median
-relative error of $0.78\%$ against the $N=801$ reference. Training-data generation and hFNO
-optimisation are incurred upfront: the three reduced-resolution evolutions used to generate
-each training input and target require $32.9\%$ as many grid-point updates as one $N=801$
-reference evolution. These upfront costs are amortised over subsequent parameter values. The
-update-count estimates isolate resolution-dependent solver work and do not imply
-hardware-independent wall-clock speedups.
+The wall-clock benchmark makes the computational benefit explicit. The reduced-resolution
+finite-difference solve dominates the end-to-end hFNO inference time, while hFNO evaluation adds little time.
+The hFNO is trained once and then applied to subsequent numerical priors, amortising
+high-accuracy Kerr ringdown modelling across parameter configurations. Using Richardson
+extrapolation to obtain the higher-accuracy training fields separately reduces the time required
+to form the correction targets.
 
-Every test sample lies within the parameter ranges used for training; the experiments
-therefore evaluate interpolation within the sampled spin and initial-data ranges. The
-evaluation is restricted to a $1+1$ radial model for $(\ell,m)=(4,2)$, with all fields
-represented on the shared $881\times801$ time--radial grid. The separation constant is
-evaluated at the fundamental $(4,2,0)$ QNM frequency. The uniform mean-squared error gives
-high-amplitude portions of the field greater influence than the low-amplitude late-time waveform. A complementary loss on the
-late-time trace at future null infinity could reduce the late-time residual. Extension
-across harmonics would require conditioning on the harmonic indices and training on
-multiple modes, including the dominant $(\ell,m)=(2,2)$ mode.
+The immediate use case is repeated field and waveform generation within the trained parameter
+domain. Ringdown excitation depends on the perturbing initial data \citep{Berti2006excitation},
+and access to the
+time--radial field can support analyses that use spatial as well as temporal information
+\citep{Zhu2024challenges}. The hFNO can therefore support systematic analysis of the
+dependence of the field and waveform on black-hole spin and Gaussian initial data.
+
+Every test sample lies within the trained parameter domain, so the experiments evaluate
+in-domain generalisation. The experiments are restricted to the mode-separated
+$1+1$-dimensional Teukolsky problem for $(\ell,m)=(4,2)$, with all fields
+represented on the shared $881\times801$ time--radial grid. For each spin, the separation constant
+is determined from the fundamental $(4,2,0)$ Kerr QNM frequency. The uniform mean-squared error gives
+high-amplitude portions of the field greater influence than the low-amplitude late-time waveform.
+A complementary loss on the late-time trace at future null infinity could lower this late-time
+error floor. Extension to additional $(\ell,m)$ modes would require conditioning on the harmonic
+indices and training on multiple modes, including the dominant $(\ell,m)=(2,2)$ mode. The
+wall-clock measurements apply to the tested implementation and hardware. Training-inclusive
+break-even time and energy consumption were not evaluated.
 
 \section{Conclusion}
 \label{sec:conclusion}
 
-We presented an hFNO that learns a correction to an $N=101$ numerical prior across the Kerr
-parameter domain, amortising neural training over subsequent parameter values. Each inference
-calculation requires one $N=101$ evolution and one hFNO forward pass. Across 128 test samples, the
-hFNO-corrected field has a median relative field error of $0.78\%$ against the $N=801$
-reference fields. As a separate reduction
-in training-data generation, Richardson extrapolation constructs the correction targets
-entirely from reduced-resolution evolutions. These results apply to the specified parameter
-domain and the mode-separated $(\ell,m)=(4,2)$ radial model.
+We presented an hFNO that learns an additive correction to a reduced-resolution numerical prior
+across the Kerr parameter domain. Across 128 test samples, the corrected fields and waveforms
+have median relative errors of $0.78\%$ and $1.86\%$, respectively. On the 16-configuration
+timing subset, end-to-end hFNO inference achieves a median wall-clock speedup of $18.0\times$
+over the fine-grid $N=801$ Teukolsky solve.
+Constructing $P$, obtaining $R$ by Richardson extrapolation, and forming the unnormalised
+field correction $R-P$ achieves a median paired speedup of $1.59\times$ relative to the
+$N=801$ alternative.
+These results demonstrate accurate amortised Kerr ringdown modelling within the trained
+parameter domain for the mode-separated $(\ell,m)=(4,2)$ Teukolsky problem.
 
 \section*{Impact Statement}
 
-This work develops a hybrid numerical--machine-learning method for scientific simulation.
-Its intended benefit is to reduce the numerical cost of repeated black-hole perturbation
-calculations. The principal risk is applying the trained model outside the validated
-parameter domain. Applications beyond the setting reported here should therefore include
-resolution studies or comparisons with appropriately resolved reference fields.
+This work develops an hFNO for Kerr ringdown modelling.
+The hFNO reduces the wall-clock time required to generate the mode-separated Kerr ringdown
+fields and outgoing waveforms considered here. Applications beyond the setting reported here
+should therefore include resolution studies or comparisons with appropriately resolved reference
+fields.
 
-\begin{thebibliography}{27}
+\begin{thebibliography}{34}
 \providecommand{\natexlab}[1]{#1}
 \providecommand{\url}[1]{\texttt{#1}}
 \expandafter\ifx\csname urlstyle\endcsname\relax
@@ -1238,6 +1360,12 @@ Bassi, H., Zhu, Y., Ye, E., Ren, P., Dektor, A., Mahoney, M.~W., Bhat, H.~S.,
 \newblock {RELift}: Learned coarse-to-fine propagators for time-dependent
   {PDEs} with applications to electron dynamics.
 \newblock \emph{arXiv preprint arXiv:2509.12220}, 2025.
+
+\bibitem[Berti \& Cardoso(2006)Berti and Cardoso]{Berti2006excitation}
+Berti, E. and Cardoso, V.
+\newblock Quasinormal ringing of {Kerr} black holes: The excitation factors.
+\newblock \emph{Phys. Rev. D}, 74:\penalty0 104020, 2006.
+\newblock \doi{10.1103/PhysRevD.74.104020}.
 
 \bibitem[Blackman et~al.(2015)Blackman, Field, Galley, Szil{\'a}gyi, Scheel,
   Tiglio, and Hemberger]{Blackman2015surrogate}
@@ -1292,6 +1420,14 @@ Kochkov, D., Smith, J.~A., Alieva, A., Wang, Q., Brenner, M.~P., and Hoyer, S.
 \newblock \emph{Proceedings of the National Academy of Sciences}, 118\penalty0
   (21):\penalty0 e2101784118, 2021.
 \newblock \doi{10.1073/pnas.2101784118}.
+
+\bibitem[Kossaifi et~al.(2024)Kossaifi, Kovachki, Azizzadenesheli, and
+  Anandkumar]{Kossaifi2024mgtfno}
+Kossaifi, J., Kovachki, N.~B., Azizzadenesheli, K., and Anandkumar, A.
+\newblock Multi-grid tensorized Fourier neural operator for high-resolution
+  {PDEs}.
+\newblock \emph{Transactions on Machine Learning Research}, 2024.
+\newblock URL \url{https://openreview.net/forum?id=AWiDl063bH}.
 
 \bibitem[Kovachki et~al.(2023)Kovachki, Li, Liu, Azizzadenesheli, Bhattacharya,
   Stuart, and Anandkumar]{Kovachki2023neuralop}
@@ -1365,6 +1501,15 @@ Pestourie, R., Mroueh, Y., Rackauckas, C., Das, P., and Johnson, S.~G.
 \newblock \emph{Nature Machine Intelligence}, 5:\penalty0 1458--1465, 2023.
 \newblock \doi{10.1038/s42256-023-00761-y}.
 
+\bibitem[Raissi et~al.(2019)Raissi, Perdikaris, and
+  Karniadakis]{Raissi2019pinn}
+Raissi, M., Perdikaris, P., and Karniadakis, G.~E.
+\newblock Physics-informed neural networks: A deep learning framework for
+  solving forward and inverse problems involving nonlinear partial differential
+  equations.
+\newblock \emph{Journal of Computational Physics}, 378:\penalty0 686--707, 2019.
+\newblock \doi{10.1016/j.jcp.2018.10.045}.
+
 \bibitem[Richardson(1911)]{Richardson1911}
 Richardson, L.~F.
 \newblock The approximate arithmetical solution by finite differences of
@@ -1379,6 +1524,13 @@ Stein, L.~C.
 \newblock {qnm}: A {Python} package for calculating {Kerr} quasinormal modes,
   separation constants, and spherical-spheroidal mixing coefficients.
 \newblock \emph{J. Open Source Softw.}, 4\penalty0 (42):\penalty0 1683, 2019.
+
+\bibitem[Teukolsky(1973)]{Teukolsky1973}
+Teukolsky, S.~A.
+\newblock Perturbations of a rotating black hole. I. Fundamental equations for
+  gravitational, electromagnetic, and neutrino-field perturbations.
+\newblock \emph{Astrophys. J.}, 185:\penalty0 635--647, 1973.
+\newblock \doi{10.1086/152444}.
 
 \bibitem[Um et~al.(2020)Um, Brand, Fei, Holl, and Thuerey]{Um2020solverloop}
 Um, K., Brand, R., Fei, Y., Holl, P., and Thuerey, N.
@@ -1396,6 +1548,14 @@ Varma, V., Field, S.~E., Scheel, M.~A., Blackman, J., Gerosa, D., Stein, L.~C.,
 \newblock \emph{Physical Review Research}, 1\penalty0 (3):\penalty0 033015,
   2019.
 \newblock \doi{10.1103/PhysRevResearch.1.033015}.
+
+\bibitem[Wang et~al.(2021)Wang, Teng, and Perdikaris]{Wang2021gradient}
+Wang, S., Teng, Y., and Perdikaris, P.
+\newblock Understanding and mitigating gradient flow pathologies in
+  physics-informed neural networks.
+\newblock \emph{SIAM Journal on Scientific Computing}, 43\penalty0
+  (5):\penalty0 A3055--A3081, 2021.
+\newblock \doi{10.1137/20M1318043}.
 
 \bibitem[Wang et~al.(2024)Wang, Ren, Zhou, Liu, Deng, Zhang, Chengze, Liu,
   Wang, Wang, Wen, Sun, and Liu]{Wang2024p2c2}
@@ -1422,6 +1582,21 @@ Zengino\u{g}lu, A.
 \newblock A geometric framework for black hole perturbations.
 \newblock \emph{Phys. Rev. D}, 83:\penalty0 127502, 2011.
 
+\bibitem[Zhong et~al.(2025)Zhong, Han, and Sun]{Zhong2025bhp2nr}
+Zhong, X.-Y., Han, W.-B., and Sun, L.
+\newblock Mapping inspiral-merger-ringdown waveforms of binary black holes from
+  black hole perturbation waveforms by machine learning.
+\newblock \emph{Phys. Rev. D}, 111:\penalty0 064033, 2025.
+\newblock \doi{10.1103/PhysRevD.111.064033}.
+
+\bibitem[Zhu et~al.(2024)Zhu, Ripley, C\'ardenas-Avenda\~no, and
+  Pretorius]{Zhu2024challenges}
+Zhu, H., Ripley, J.~L., C\'ardenas-Avenda\~no, A., and Pretorius, F.
+\newblock Challenges in quasinormal mode extraction: Perspectives from
+  numerical solutions to the {Teukolsky} equation.
+\newblock \emph{Phys. Rev. D}, 109:\penalty0 044010, 2024.
+\newblock \doi{10.1103/PhysRevD.109.044010}.
+
 \bibitem[Zhou \& Barati~Farimani(2025)Zhou and Barati~Farimani]{Zhou2025change}
 Zhou, A. and Barati~Farimani, A.
 \newblock Predicting change, not states: An alternate framework for neural {PDE}
@@ -1442,7 +1617,7 @@ Zhou, A. and Barati~Farimani, A.
 
 The numerical solver evolves the characteristic state $(\Psi,U,W)$ on a uniform grid
 $\sigma\in[10^{-8},1-10^{-8}]$. The small endpoint offsets avoid singular coordinate
-evaluations; the first and last grid points represent $\scri$ and the event horizon,
+evaluations. The first and last grid points approximate $\scri$ and the event horizon,
 respectively. Define $\Phi=\partial_\sigma\Psi$ and $\Pi=\partial_\tau\Psi$. The
 characteristic variables are
 \begin{equation}
@@ -1467,20 +1642,27 @@ where
     S_\Pi=c_\Phi(\sigma)\Phi+c_\Pi(\sigma)\Pi+c_\Psi(\sigma)\Psi.
 \end{equation}
 The transport speeds are real. The complex source coefficients depend on the spin and
-separation constant and are evaluated on each numerical grid. At both
-endpoints, the characteristic directions point out of the computational domain; no external
-boundary data are imposed.
+separation constant and are evaluated on each numerical grid. At the physical boundaries
+$\sigma=0$ and $\sigma=1$, no characteristic enters the domain, so the continuum formulation
+requires no external boundary data. The offset grid points approximate these boundaries. The
+reported numerical waveform is evaluated at $\sigma=10^{-8}$ as an approximation to the
+continuum trace at $\scri$.
 
-For each spin, the separation constant is evaluated as ${}_{-2}A_{42}(a\omega_{420})$
-using the fundamental Leaver frequency. This choice fixes the separation constant in the
-$(\ell,m)=(4,2)$ radial equation; it is not an independent calculation of the Kerr spectrum.
+For each spin, the fundamental Kerr QNM frequency $\omega_{420}$ is computed using Leaver's
+continued-fraction method \citep{Leaver1985,Stein2019qnm}. We evaluate the spheroidal angular
+eigenvalue ${}_{-2}A_{42}(a\omega_{420})$ and form the radial separation constant
+\begin{equation}
+    \lambda={}_{-2}A_{42}(a\omega_{420})+a^2\omega_{420}^2-2am\omega_{420}.
+\end{equation}
+This choice fixes $\lambda$ in the $(\ell,m)=(4,2)$ radial equation; it does not constitute an
+independent determination of the Kerr QNM spectrum.
 
 \subsection{Spatial and Temporal Discretisation}
 
 The $N=101$ evolution uses second-order centred first derivatives and a fourth-difference
 Kreiss--Oliger operator. The $N=201$, $N=401$, and $N=801$ evolutions use fourth-order
 centred derivatives and a sixth-difference dissipation operator. At each resolution, the
-characteristic CFL bound is
+CFL bound is
 \begin{equation}
     \Delta\tau_{\mathrm{CFL}}=0.4\frac{\Delta\sigma}
     {\max_\sigma(|\lambda_{\mathrm{out}}|,|\lambda_{\mathrm{in}}|)}.
@@ -1506,13 +1688,13 @@ spacing for $N=201$ is twice that for $N=401$.
 \toprule
 Setting & Value \\
 \midrule
-Input channels & $\Re P/\eta$, $\Im P/\eta$, $a/M$, $\Re P(0,\cdot)/\eta$ \\
+Data channels & $\Re P/\eta$, $\Im P/\eta$, $a/M$, $\Re P(0,\cdot)/\eta$ \\
 Output channels & $\Re(R-P)/\eta$, $\Im(R-P)/\eta$ \\
-Implementation & NeuralOperator 2.0.0 \\
+Implementation & \texttt{neuraloperator} 2.0.0 \\
 Fourier layers & 4 \\
 Hidden width & 48 \\
 Retained modes & $(K_\tau,K_\sigma)=(64,24)$ \\
-Coordinates & unit-grid coordinate channels \\
+Coordinate channels & normalised time and radial coordinates, appended before the lifting layer \\
 Lifting/projection & two-layer channel MLPs, hidden width 96 \\
 Activation & GELU \\
 Channel MLP & enabled in each block; expansion 0.5; dropout 0 \\
@@ -1539,15 +1721,151 @@ radial grids.
 The normalisation factor in Equation~\eqref{eq:scale} is computed directly from the numerical
 prior for each sample and is therefore available during inference. The training objective
 consists only of the mean-squared error in Equation~\eqref{eq:kerr-loss}; it contains
-no PDE-residual term. The Sobol sequence uses seed 0, and network training uses seed 1234.
+no PDE residual term. The Sobol sequence uses seed 0, and network training uses seed 1234.
 
-\section{Additional Field Statistics}
+\section{Benchmark Protocol and Resource Use}
+\label{app:benchmark}
+
+\subsection{Wall-Clock Protocol}
+
+The timing subset comprises test indices
+\begin{align*}
+\mathcal I_{\mathrm{time}}=\{&65,113,70,114,93,106,60,44,\\
+                              &11,100,80,95,63,71,8,87\}.
+\end{align*}
+These configurations were
+selected before timing by sorting the test samples within each of the four spin bins in
+Table~\ref{tab:spin_summary} and choosing the samples nearest the $12.5$th, $37.5$th, $62.5$th,
+and $87.5$th percentiles. Selection did not use runtime or model error. Execution order was
+shuffled deterministically within and across spin bins for each repetition. Each configuration
+was timed three times. Two additional repetitions would have been triggered if the relative
+median absolute deviation
+$\mathrm{rMAD}=1.4826\,\mathrm{MAD}/|\mathrm{median}|$ exceeded $5\%$, but none did.
+
+For each configuration, end-to-end hFNO inference and the fine-grid $N=801$ Teukolsky solve were run sequentially in the
+same Slurm allocation. The numerical solvers were restricted to one CPU thread. The hFNO was
+evaluated with a batch size of one in float32; TensorFloat-32 was disabled. Timing excluded
+imports, test-archive and checkpoint loading, one-time initialisation of the spin-dependent QNM
+sequence, construction of the
+interpolation matrices, hFNO evaluation and end-to-end inference warm-up, accuracy evaluation,
+and disk writes. The end-to-end hFNO measurement included construction of the $N=101$ finite-difference operator, evolution
+of the field, application of the precomputed quintic interpolation matrix, input construction,
+host-to-device transfer, synchronised hFNO evaluation, device-to-host transfer, corrected-field
+reconstruction, and waveform extraction. The fine-grid measurement included construction of
+the $N=801$ finite-difference operator, evolution of the field, and waveform extraction.
+
+For each configuration, we first take the median over repetitions and then summarise the
+resulting values. The speedup is paired by configuration. Its $95\%$
+confidence interval uses $10{,}000$ spin-stratified bootstrap resamples and is conditional on
+the fixed timing subset; it does not quantify variation across compute nodes or hardware.
+Table~\ref{tab:stage_timing}
+reports medians of the configuration-level medians; component medians need not sum exactly to
+the separately aggregated end-to-end median.
+
+\begin{table}[h]
+\caption{Median component times for end-to-end hFNO inference.}
+\label{tab:stage_timing}
+\centering
+\small
+\begin{tabular}{@{}lr@{}}
+\toprule
+Component & Time \\
+\midrule
+$N=101$ finite-difference solve & $4.6379$ s \\
+Radial interpolation & $8.825$ ms \\
+Input construction & $2.680$ ms \\
+Host-to-device transfer & $0.841$ ms \\
+Synchronised hFNO evaluation & $45.940$ ms \\
+Device-to-host transfer & $0.554$ ms \\
+Corrected-field reconstruction & $2.194$ ms \\
+Waveform extraction & $0.010$ ms \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The benchmark used Python 3.11.0, PyTorch 2.13.0, CUDA 13.0, cuDNN 9.20,
+\texttt{neuraloperator} 2.0.0, NumPy 2.2.6, SciPy 1.15.3, and \texttt{qnm} 0.4.4. The compute node contained an
+AMD EPYC 7763 CPU and an NVIDIA A100-SXM4-80GB GPU.
+
+\subsection{Training Input and Field-Correction Construction}
+
+The comparison in Table~\ref{tab:target_timing} includes the common $N=101$ evolution and input
+preparation in both alternatives. Richardson-based construction additionally includes the
+$N=201$ and $N=401$ evolutions, radial interpolation, Richardson extrapolation, and subtraction
+of the prior to form the unnormalised field correction $R-P$. The $N=801$ alternative replaces
+these
+additional stages with an $N=801$ evolution and subtraction of the prior. It was timed only for
+this benchmark and was not used to train, validate, or select the reported model. Both timings
+exclude target normalisation, data storage, and one-time initialisation. The paired speedup is
+the median of the per-configuration time ratios and therefore differs from the ratio of the two
+displayed median times. For configuration $i$, the paired relative time saving is
+$r_i=1-T_{\mathrm{Richardson},i}/T_{801,i}$; its median is $37.3\%$.
+
+\begin{table}[h]
+\caption{Construction of the training input and unnormalised field correction on the
+16-configuration timing subset.}
+\label{tab:target_timing}
+\centering
+\small
+\resizebox{\columnwidth}{!}{%
+\begin{tabular}{@{}lr@{}}
+\toprule
+Quantity & Value \\
+\midrule
+Additional Richardson stages (common $N=101$ input excluded) & $51.28$ s \\
+Richardson-based construction & $55.94$ s \\
+$N=801$ construction & $88.58$ s \\
+Median paired speedup & $1.59\times$ \\
+Median paired relative time saving & $37.3\%$ \\
+\bottomrule
+\end{tabular}
+}
+\end{table}
+
+For comparison with the wall-clock measurements, the analytical scaling
+$W_N\propto N(N-1)$ gives
+\begin{align}
+    \frac{W_{201}+W_{401}}{W_{801}}&\simeq0.313,\\
+    \frac{W_{101}+W_{201}+W_{401}}{W_{801}}&\simeq0.329.
+\end{align}
+These update-count estimates exclude fixed implementation costs and should not be interpreted
+as measured time ratios.
+
+\subsection{Memory Profile}
+
+Memory was measured for one fixed configuration (test index 65) and is reported as a
+resource requirement rather than a memory-efficiency result. Host resident-set size was sampled
+at $10$~ms intervals. After model loading and warm-up, the sampled peak during end-to-end hFNO inference
+was $35.5$~MiB above the initialised baseline, for a total of $0.988$~GiB. Peak allocated GPU
+memory was $1.61$~GiB, with $72.1$~MiB allocated after model loading and a further $1.54$~GiB
+during end-to-end hFNO inference. Peak reserved GPU memory was $1.81$~GiB. During the fine-grid $N=801$ Teukolsky
+solve, the sampled host-memory increase was $14.1$~MiB and the total peak was $0.161$~GiB. The
+fine-grid solve did not use the GPU. GPU values refer to memory managed by
+PyTorch rather than total device memory.
+
+\section{Preliminary Schwarzschild Architecture Comparison}
+\label{app:sw_fno}
+
+During preliminary development on the Schwarzschild problem, a direct parameter-to-field FNO
+with four Fourier layers, width 96, and $(64,64)$ retained modes contained $77{,}970{,}529$
+parameters. The hFNO used four layers, width 32, and
+$(16,32)$ modes, with $1{,}127{,}521$ parameters. The two parameter counts differ by a factor of
+$69.2$. Because the models were developed for different input-output mappings and were not
+matched for accuracy, domain, training objective, or computational budget, this comparison
+motivates the hFNO design but is not a controlled Kerr baseline.
+
+\section{Additional Test-Set Statistics}
 \label{app:stats}
 
 The maximum relative field errors are $93.86\%$ for the numerical prior, $2.64\%$ for
-the corrected field, and $0.423\%$ for the Richardson field. Their $95$th
+the corrected field, and $0.423\%$ for the Richardson-extrapolated field. Their $95$th
 percentiles are $86.07\%$, $1.55\%$, and $0.115\%$, respectively. Across test samples,
 the ratio of the numerical-prior error to the corrected-field error has a median of $71.9$
 and a $10$th--$90$th percentile interval of $[41.4,99.7]$.
+
+For the corrected waveform, the mean relative complex $L^2$ error is $2.18\%$, the $90$th and
+$95$th percentiles are $3.42\%$ and $4.01\%$, and the maximum is $8.03\%$. These statistics use
+$\tau/M\in[0,220]$ and no temporal or phase alignment, as specified in
+Section~\ref{sec:setup}.
 
 \end{document}
