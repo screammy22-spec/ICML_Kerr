@@ -680,14 +680,14 @@ full-field modelling can therefore produce a prohibitively large network.
 We introduce a hybrid Fourier neural operator (hFNO) that adds a learned correction to an
 $N=101$ Teukolsky field used as a \emph{numerical prior}. For the same spin and initial data,
 the numerical prior and the higher-accuracy field approximate the same continuum initial-value
-problem, but the prior is obtained at substantially lower numerical cost. It already contains
-the propagation, scattering, phase evolution, and boundary behaviour resolved by the
-reduced-resolution solver. The hFNO therefore learns only the correction required to obtain the
+problem, but the prior is obtained at substantially lower numerical cost. It also retains the
+propagation, scattering, phase evolution, and boundary behaviour resolved on the coarse grid,
+supplying this physical information directly to the hFNO without requiring multi-objective loss
+functions \citep{Raissi2019pinn,Wang2021gradient}. The hFNO therefore learns only the correction
+required to obtain the
 higher-accuracy field. Learning this correction rather than the complete field requires fewer
 retained Fourier modes and trainable parameters, keeping the hFNO compact and inexpensive to
-evaluate. The prior also supplies solver-derived physical structure through the
-model input without adding an auxiliary PDE residual term to the supervised training objective
-\citep{Raissi2019pinn,Wang2021gradient}.
+evaluate.
 
 Training one hFNO across the parameter domain amortises high-accuracy Kerr ringdown modelling
 because each subsequent field and waveform requires one $N=101$ finite-difference evolution and one
@@ -1251,6 +1251,34 @@ and Richardson-extrapolated field are measured against the $N=801$ reference fie
 \label{fig:kerr-vs-spin}
 \end{figure}
 
+\begin{figure*}[!t]
+\centering
+\begin{subfigure}[t]{\textwidth}
+\centering
+\includegraphics[width=\linewidth]{hybrid_field_3d.pdf}
+\subcaption{Real part of the hFNO-corrected field.}
+\end{subfigure}
+\par\smallskip
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{hybrid_waveform_real.pdf}
+\subcaption{Real part of the outgoing waveform.}
+\end{subfigure}
+\hfill
+\begin{subfigure}[t]{0.48\textwidth}
+\centering
+\includegraphics[width=\linewidth]{hybrid_waveform_magnitude.pdf}
+\subcaption{Magnitude of the outgoing waveform.}
+\end{subfigure}
+\caption{hFNO-corrected field and corresponding outgoing waveform for the test sample with
+$\vect q=(a/M,r_0/M,w/M)=(0.700011,9.39177,1.36137)$. Panels (b) and (c)
+compare waveforms extracted from the $N=801$ reference field, numerical prior, and
+hFNO-corrected field. Beyond
+$\tau\simeq100M$, the hFNO waveform magnitude no longer follows the reference decay and
+remains at approximately $10^{-3}$--$10^{-2}$.}
+\label{fig:kerr-ringdown}
+\end{figure*}
+
 \subsection{Waveform at Future Null Infinity}
 \label{sec:waveform_results}
 
@@ -1258,29 +1286,15 @@ The full-field norm does not isolate the outgoing waveform at future null infini
 Across the $128$ test samples, the corrected waveform has a median relative $L^2$
 error of $1.86\%$. The $95\%$ confidence interval obtained using percentile bootstrap is
 $[1.77,1.99]\%$. The $90$th-percentile error is $3.42\%$.
-Figure~\ref{fig:kerr-ringdown} compares the waveforms extracted from the numerical prior,
-corrected field, and $N=801$ reference field for the test configuration whose spin is closest
-to $a/M=0.7$. The
+Figure~\ref{fig:kerr-ringdown} shows the hFNO-corrected field and compares its outgoing
+waveform with those extracted from the numerical prior and $N=801$ reference field for the
+test configuration whose spin is closest to $a/M=0.7$. The
 corrected waveform follows the reference through the prompt response and dominant
 oscillations. Beyond $\tau\simeq100M$, its
 magnitude reaches a floor of approximately $10^{-3}$--$10^{-2}$ rather than
 continuing to follow the reference decay. Because the loss averages squared absolute errors
 uniformly over the time--radial grid, this low-amplitude interval contributes little to the
 training objective.
-
-\begin{figure}[t]
-\centering
-\includegraphics[width=\linewidth]{hybrid_ringdown_scri.png}
-\caption{Outgoing waveform for the test sample with
-$\vect q=(a/M,r_0/M,w/M)=(0.700011,9.39177,1.36137)$. The upper panel
-compares the real parts of the waveforms extracted from the $N=801$ reference field,
-numerical prior, and corrected field; the lower panel compares their complex
-magnitudes on a logarithmic
-scale. Beyond $\tau\simeq100M$, the magnitude of the waveform extracted from the
-corrected field no longer follows the $N=801$ reference decay and remains at approximately
-$10^{-3}$--$10^{-2}$.}
-\label{fig:kerr-ringdown}
-\end{figure}
 
 \section{Discussion}
 \label{sec:discussion}
